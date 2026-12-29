@@ -89,7 +89,9 @@ jobs:
           cat > notes.md <<'N'
           - **Rang-Keyboard.apk**: the keyboard. Needs Android 8.0 or later.
 
-          Colour reading is now part of the keyboard. After updating from version 1, turn on "Rang colour reading" in Accessibility and uninstall the old Rang Colour Reader app.
+          New in 2.1: swipe typing, Devanagari, voice typing, text shortcuts, sums and a letter heatmap.
+
+          Colour reading is part of the keyboard since version 2. If you are updating from version 1, turn on "Rang colour reading" in Accessibility and uninstall the old Rang Colour Reader app.
           N
           gh release create "v$VERSION" Rang-Keyboard.apk \
             --target "$GITHUB_SHA" --title "Rang Keyboard $VERSION" --notes-file notes.md

@@ -5,12 +5,13 @@ The word list and letter frequencies are derived from [wordfreq](https://github.
 - `android/keyboard/assets/words.txt`
 - `android/keyboard/assets/next.txt`
 - `prototype-src/lang.json`
+- the Hindi half of the Devanagari key frequencies in `android/keyboard/java/com/rang/keyboard/Engine.java`
 - the word and letter tables embedded in `index.html`
 
-Changes made: `prototype-src/lang.py` filtered the English list to about 9,000 words for the prototype and calculated letter and letter-pair frequencies from it. `prototype-src/words.py` made `words.txt`: about 49,000 words, checked against the SCOWL-based British and American Hunspell dictionaries, with rounded frequencies.
+Changes made: `prototype-src/lang.py` filtered the English list to about 9,000 words for the prototype and calculated letter and letter-pair frequencies from it. `prototype-src/words.py` made `words.txt`: about 49,000 words, checked against the SCOWL-based British and American Hunspell dictionaries, with rounded frequencies. `prototype-src/devanagari.py` counted the Devanagari letters. Its Marathi half was counted from the translations in Ubuntu's Marathi language packs, and no text from them is included.
 
 wordfreq includes data from [Google Books Ngrams](http://books.google.com/ngrams), the [Leeds Internet Corpus](http://corpus.leeds.ac.uk/list.html), [Wikipedia](http://www.wikipedia.org), [ParaCrawl](https://paracrawl.eu) and other sources listed in its README.
 
 # Icons
 
-`back.xml`, `clip.xml`, `close.xml`, `delete.xml`, `pin.xml`, `resize.xml` and `search.xml` in `android/keyboard/res/drawable` are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They were converted to Android vector drawables.
+`back.xml`, `clip.xml`, `close.xml`, `delete.xml`, `mic.xml`, `pin.xml`, `resize.xml` and `search.xml` in `android/keyboard/res/drawable` are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They were converted to Android vector drawables.

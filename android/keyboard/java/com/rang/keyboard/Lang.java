@@ -27,14 +27,17 @@ final class Lang {
   boolean knows(String l){W w=set.get(l);return w!=null&&(indian||!w.indian)||own&&learn!=null&&learn.knows(l);}
 
   /** What was typed, then the fix, then the likeliest completions. taps may be null. */
-  Found look(String typed,List<Tap> taps,boolean auto){Found f=new Found();String l=typed.toLowerCase(Locale.ENGLISH);f.show.add(typed);if(l.isEmpty())return f;String quick=FIX.get(l);boolean mine=learn!=null&&own&&learn.knows(l);
+  Found look(String typed,List<Tap> taps,boolean auto){Found f=new Found();boolean abc=typed.isEmpty()||typed.charAt(0)<0x900||typed.charAt(0)>0x97f;String l=typed.toLowerCase(Locale.ENGLISH);f.show.add(typed);if(l.isEmpty())return f;String quick=FIX.get(l);boolean mine=learn!=null&&own&&learn.knows(l);
     LinkedHashSet<String> o=new LinkedHashSet<>();
     if(quick!=null&&!mine){String s=l.equals("i")?quick:cased(typed,quick);if(!s.equals(typed)){if(auto)f.fix=s;o.add(s);}}
-    else if(l.length()>2&&!knows(l)){List<Hit> h=near(l,taps);if(!h.isEmpty()){Hit a=h.get(0);if(auto&&!drawn(l)&&sure(l,h)&&!shouty(typed))f.fix=cased(typed,a.w.show);for(int i=0;i<h.size()&&i<2;i++)if(h.get(i).cost<6.5f)o.add(cased(typed,h.get(i).w.show));}}
+    else if(abc&&l.length()>2&&!knows(l)){List<Hit> h=near(l,taps);if(!h.isEmpty()){Hit a=h.get(0);if(auto&&!drawn(l)&&sure(l,h)&&!shouty(typed))f.fix=cased(typed,a.w.show);for(int i=0;i<h.size()&&i<2;i++)if(h.get(i).cost<6.5f)o.add(cased(typed,h.get(i).w.show));}}
     if(o.size()<2&&own&&learn!=null)for(String w:learn.mine()){if(o.size()>=2)break;if(w.length()>l.length()&&w.startsWith(l))o.add(cased(typed,w));}
     W same=set.get(l);if(same!=null&&same.offer&&(indian||!same.indian)&&!same.show.equals(same.s))o.add(cased(typed,same.show));
     for(W w:words){if(o.size()>=3)break;if(w.offer&&w.s.length()>l.length()&&(indian||!w.indian)&&w.s.startsWith(l))o.add(cased(typed,w.show));}
     for(String s:o)if(f.show.size()<3&&!f.show.contains(s))f.show.add(s);return f;}
+  /** The likeliest words for a swipe across the letters, best first. */
+  List<String> glide(float[] xs,float[] ys,int n,float tall){Glide g=new Glide(xs,ys,n,mid,tall,4);for(W w:words)if(w.offer&&(indian||!w.indian))g.add(w.s,w.show,w.z);
+    if(own&&learn!=null)for(String s:learn.mine())if(!set.containsKey(s))g.add(s,s,42);return g.words();}
   /** Capitals inside a word are deliberate: a name, a code or an abbreviation. */
   private static boolean shouty(String t){for(int i=1;i<t.length();i++)if(Character.isUpperCase(t.charAt(i)))return!t.equals(t.toUpperCase(Locale.ENGLISH))||t.length()<5;return false;}
   /** "yesss", "hmmm": stretched on purpose. */
