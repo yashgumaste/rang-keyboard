@@ -1,82 +1,198 @@
 package com.rang.keyboard;
-import android.animation.ValueAnimator;import android.content.*;import android.graphics.*;import android.graphics.drawable.GradientDrawable;import android.inputmethodservice.InputMethodService;import android.os.*;import android.text.InputType;import android.text.TextUtils;import android.view.*;import android.view.inputmethod.*;import android.widget.*;
+import android.animation.ValueAnimator;import android.content.*;import android.graphics.*;import android.graphics.drawable.*;import android.inputmethodservice.InputMethodService;import android.net.Uri;import android.os.*;import android.provider.Settings;import android.text.*;import android.view.*;import android.view.inputmethod.*;import android.widget.*;
+import android.content.ClipboardManager;import com.rang.keyboard.Conf.Sw;
 import java.util.*;
 public class RangIME extends InputMethodService implements KeyView.Out,SharedPreferences.OnSharedPreferenceChangeListener {
-  static final String PERM="com.rang.COLOURS";
-  SharedPreferences sp;Conf cf;Lang lang;Clips clips;Palette pal=new Palette(0xfffafafa,0xff12805c,0);String pkg="";boolean pass,quiet;float d;
-  LinearLayout root,strip,sug;FrameLayout body;KeyView kv;SizeView sv;ScrollView panel;Icon bClip,bDrop,bSize;int open;// 1 clipboard 2 colours 3 size 4 emoji
-  ValueAnimator anim;final Handler h=new Handler(Looper.getMainLooper());int[] seen;ClipboardManager cm;long fresh;String how="";
-  final ClipboardManager.OnPrimaryClipChangedListener cl=()->{try{if(pass)return;ClipData c=cm.getPrimaryClip();if(c==null||c.getItemCount()==0)return;PersistableBundle x=c.getDescription().getExtras();if(x!=null&&x.getBoolean("android.content.extra.IS_SENSITIVE"))return;CharSequence t=c.getItemAt(0).getText();if(t==null)return;clips.add(t.toString());fresh=SystemClock.uptimeMillis();suggest();if(open==1)show(1);}catch(RuntimeException e){}};
-  final BroadcastReceiver rx=new BroadcastReceiver(){public void onReceive(Context c,Intent i){int[] v=i.getIntArrayExtra("c");String p=i.getStringExtra("pkg");if(v==null||v.length<2||p==null||!p.equals(pkg))return;seen=v;if(sp.contains(key("set",p)))return;int ac=v[1]!=0?v[1]:AppColors.guess(RangIME.this,p)[1];sp.edit().putString(key("saw",p),v[0]+","+ac).apply();how="Read from the screen";paint(v[0],ac,true);}};
-  String key(String a,String p){return a+(AppColors.night(this)?"N:":"D:")+p;}
-  @Override public void onCreate(){super.onCreate();d=getResources().getDisplayMetrics().density;sp=Conf.sp(this);cf=new Conf(sp);sp.registerOnSharedPreferenceChangeListener(this);lang=new Lang(this);clips=new Clips(sp);cm=getSystemService(ClipboardManager.class);cm.addPrimaryClipChangedListener(cl);
-    IntentFilter f=new IntentFilter("com.rang.TELL");if(Build.VERSION.SDK_INT>=33)registerReceiver(rx,f,PERM,null,Context.RECEIVER_EXPORTED);else registerReceiver(rx,f,PERM,null);}
-  @Override public void onDestroy(){h.removeCallbacksAndMessages(null);if(anim!=null)anim.cancel();sp.unregisterOnSharedPreferenceChangeListener(this);cm.removePrimaryClipChangedListener(cl);unregisterReceiver(rx);super.onDestroy();}
+  private static final int KEYS=0,CLIPS=1,SIZE=3,EMOJI=4;
+  SharedPreferences sp;Conf cf;final Lang lang=new Lang();Learn learn;Clips clips;Shots shots;Palette pal=new Palette(0xfffafafa,0xff12805c,0);String pkg="";float d;
+  /** pass: a password. quiet: nothing to suggest. plain: names, addresses and links, where words must stay as typed. secret: the app asked not to learn from this. */
+  boolean pass,quiet,plain,secret;
+  LinearLayout root,strip,sug,hits;HorizontalScrollView hitRow;FrameLayout body;KeyView kv;SizeView sv;ScrollView panel;Icon bClip,bSize;int open;
+  ValueAnimator anim;final Handler h=new Handler(Looper.getMainLooper());ClipboardManager cm;Clips.Clip fresh;long freshAt;
+
+  /* ---- start and stop ---- */
+  final ClipboardManager.OnPrimaryClipChangedListener cl=this::copied;
+  @Override public void onCreate(){super.onCreate();d=getResources().getDisplayMetrics().density;sp=Conf.sp(this);cf=new Conf(sp);sp.registerOnSharedPreferenceChangeListener(this);learn=Learn.get(this);lang.learn=learn;words();
+    new Thread(()->{try{lang.load(getAssets().open("words.txt"),getAssets().open("indian.txt"),getAssets().open("next.txt"));}catch(java.io.IOException e){}},"words").start();
+    clips=new Clips(this,sp);cm=getSystemService(ClipboardManager.class);cm.addPrimaryClipChangedListener(cl);shots=new Shots(this,sp,(u,type)->{if(!pass)clips.add(getContentResolver(),u,type,"Screenshot",this::pictured);});}
+  @Override public void onDestroy(){h.removeCallbacksAndMessages(null);learn.save();if(anim!=null)anim.cancel();shots.set(false);sp.unregisterOnSharedPreferenceChangeListener(this);cm.removePrimaryClipChangedListener(cl);super.onDestroy();}
   @Override public boolean onEvaluateFullscreenMode(){return false;}
   int dp(float v){return Math.round(v*d);}
+  private void words(){lang.indian=cf.on(Sw.INDIAN);lang.own=cf.on(Sw.OWN);}
+
   @Override public View onCreateInputView(){
     root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setClipChildren(false);strip=new LinearLayout(this);strip.setGravity(Gravity.CENTER_VERTICAL);strip.setPadding(dp(4),0,dp(4),0);
-    bClip=icon(Icon.CLIP,"Clipboard",1);sug=new LinearLayout(this);strip.addView(bClip,dp(42),dp(42));strip.addView(sug,new LinearLayout.LayoutParams(0,-1,1));bDrop=icon(Icon.DROP,"Colours",2);strip.addView(bDrop,dp(40),dp(42));bSize=icon(Icon.SIZE,"Resize",3);strip.addView(bSize,dp(40),dp(42));
-    root.addView(strip,new LinearLayout.LayoutParams(-1,dp(42)));kv=new KeyView(this,cf,pal,this);body=new FrameLayout(this){@Override protected void onMeasure(int w,int hh){kv.measure(w,0);super.onMeasure(w,MeasureSpec.makeMeasureSpec(kv.getMeasuredHeight(),MeasureSpec.EXACTLY));}};body.setClipChildren(false);body.addView(kv,new FrameLayout.LayoutParams(-1,-2));
-    panel=new ScrollView(this);panel.setVisibility(View.GONE);body.addView(panel,new FrameLayout.LayoutParams(-1,-1));sv=new SizeView(this,kv,new SizeView.Out(){public void size(int r,int w,int k,boolean s){cf.row=r;cf.width=w;cf.dock=k;kv.requestLayout();kv.build();sv.invalidate();if(s)sp.edit().putInt("row",r).putInt("width",w).putInt("dock",k).apply();}public void done(){show(0);}});sv.setVisibility(View.GONE);body.addView(sv,new FrameLayout.LayoutParams(-1,-1));
-    root.addView(body,new LinearLayout.LayoutParams(-1,-2));tint();return root;}
-  Icon icon(String s,String l,int n){Icon i=new Icon(this,s,l);i.setOnClickListener(v->show(open==n?0:n));return i;}
-  @Override public void onStartInputView(EditorInfo e,boolean re){super.onStartInputView(e,re);pkg=e.packageName==null?"":e.packageName;int c=e.inputType&InputType.TYPE_MASK_CLASS,v=e.inputType&InputType.TYPE_MASK_VARIATION;
-    pass=c==InputType.TYPE_CLASS_TEXT&&(v==InputType.TYPE_TEXT_VARIATION_PASSWORD||v==InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD||v==InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)||c==InputType.TYPE_CLASS_NUMBER&&v==InputType.TYPE_NUMBER_VARIATION_PASSWORD;quiet=pass||c!=InputType.TYPE_CLASS_TEXT;
-    kv.page=c==InputType.TYPE_CLASS_NUMBER||c==InputType.TYPE_CLASS_PHONE||c==InputType.TYPE_CLASS_DATETIME?1:0;kv.shift=0;int a=(e.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)!=0?0:e.imeOptions&EditorInfo.IME_MASK_ACTION;
+    bClip=icon(R.drawable.clip,"Clipboard",CLIPS);sug=new LinearLayout(this);sug.setGravity(Gravity.CENTER_VERTICAL);strip.addView(bClip,dp(44),dp(42));strip.addView(sug,new LinearLayout.LayoutParams(0,-1,1));bSize=icon(R.drawable.resize,"Resize",SIZE);strip.addView(bSize,dp(44),dp(42));
+    root.addView(strip,new LinearLayout.LayoutParams(-1,dp(42)));
+    hits=new LinearLayout(this);hits.setPadding(dp(8),0,dp(8),dp(6));hitRow=new HorizontalScrollView(this);hitRow.setHorizontalScrollBarEnabled(false);hitRow.addView(hits);hitRow.setVisibility(View.GONE);root.addView(hitRow,new LinearLayout.LayoutParams(-1,dp(62)));
+    kv=new KeyView(this,cf,pal,this);body=new FrameLayout(this){@Override protected void onMeasure(int w,int hh){kv.measure(w,0);((LayoutParams)panel.getLayoutParams()).bottomMargin=kv.barPx();super.onMeasure(w,MeasureSpec.makeMeasureSpec(kv.getMeasuredHeight(),MeasureSpec.EXACTLY));}};body.setClipChildren(false);body.addView(kv,new FrameLayout.LayoutParams(-1,-2));
+    panel=new ScrollView(this);panel.setOutlineProvider(ViewOutlineProvider.BOUNDS);panel.setClipToOutline(true);panel.setVisibility(View.GONE);body.addView(panel,new FrameLayout.LayoutParams(-1,-1));
+    sv=new SizeView(this,kv,new SizeView.Out(){public void size(int r,int w,int k,boolean s){if(s)sp.edit().putInt("row",r).putInt("width",w).putInt("dock",k).apply();else{Conf c=Conf.sized(sp,r,w,k);c.app(sp,pkg);cf=c;kv.cf=c;kv.requestLayout();kv.build();sv.invalidate();}}public void done(){show(KEYS);}});sv.setVisibility(View.GONE);body.addView(sv,new FrameLayout.LayoutParams(-1,-1));
+    root.addView(body,new LinearLayout.LayoutParams(-1,-2));buttons();tint();return root;}
+  private Icon icon(int res,String l,int n){Icon i=new Icon(this,res,l);i.setOnClickListener(v->{query=null;show(open==n?KEYS:n);});return i;}
+  private void buttons(){bClip.setVisibility(cf.on(Sw.CLIP)?View.VISIBLE:View.GONE);bSize.setVisibility(cf.on(Sw.SIZE)?View.VISIBLE:View.GONE);}
+
+  @Override public void onStartInputView(EditorInfo e,boolean re){super.onStartInputView(e,re);pkg=e.packageName==null?"":e.packageName;int c=e.inputType&InputType.TYPE_MASK_CLASS,v=e.inputType&InputType.TYPE_MASK_VARIATION;boolean text=c==InputType.TYPE_CLASS_TEXT;
+    pass=text&&(v==InputType.TYPE_TEXT_VARIATION_PASSWORD||v==InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD||v==InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)||c==InputType.TYPE_CLASS_NUMBER&&v==InputType.TYPE_NUMBER_VARIATION_PASSWORD;quiet=pass||!text;
+    plain=text&&(v==InputType.TYPE_TEXT_VARIATION_URI||v==InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS||v==InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS||v==InputType.TYPE_TEXT_VARIATION_FILTER);secret=pass||(e.imeOptions&EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING)!=0;
+    kv.phone=c==InputType.TYPE_CLASS_PHONE;kv.page=c==InputType.TYPE_CLASS_NUMBER||c==InputType.TYPE_CLASS_PHONE||c==InputType.TYPE_CLASS_DATETIME?KeyView.PAD:KeyView.LETTERS;kv.shift=0;int a=(e.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)!=0?0:e.imeOptions&EditorInfo.IME_MASK_ACTION;
     kv.enter=a==EditorInfo.IME_ACTION_SEARCH?Icon.FIND:a==EditorInfo.IME_ACTION_SEND?Icon.SEND:a==EditorInfo.IME_ACTION_DONE||a==EditorInfo.IME_ACTION_GO?Icon.TICK:a==EditorInfo.IME_ACTION_NEXT?Icon.NEXT:Icon.ENTER;
-    seen=null;show(0);theme();kv.build();caps();suggest();h.removeCallbacks(ask);if(!pkg.equals(getPackageName()))h.postDelayed(ask,420);}
-  @Override public void onFinishInputView(boolean f){super.onFinishInputView(f);h.removeCallbacks(ask);if(kv!=null)kv.cancel();}
-  @Override public void onUpdateSelection(int a,int b,int c,int e,int f,int g){super.onUpdateSelection(a,b,c,e,f,g);if(kv!=null&&isInputViewShown()){caps();suggest();kv.relive();}}
+    query=null;last=null;said=null;off=false;forget();cf.app(sp,pkg);boolean own=pkg.equals(getPackageName());if(!own)AppTheme.used(sp,pkg);show(KEYS);theme();caps();suggest();shots.set(cf.on(Sw.CLIP)&&cf.on(Sw.SHOTS));
+    turn++;tries=0;twice=false;h.removeCallbacks(ask);if(!own&&cf.on(Sw.READ)&&Reader.possible())h.postDelayed(ask,420);}
+  @Override public void onFinishInputView(boolean f){super.onFinishInputView(f);turn++;h.removeCallbacks(ask);query=null;learn.save();if(kv!=null)kv.cancel();}
+  @Override public void onUpdateSelection(int a,int b,int c,int e,int f,int g){super.onUpdateSelection(a,b,c,e,f,g);if(kv!=null&&isInputViewShown()&&query==null){caps();suggest();kv.relive();}}
+
   /* ---- colours ---- */
-  final Runnable ask=()->{if(root==null||!isInputViewShown())return;int[] p=new int[2];root.getLocationOnScreen(p);sendBroadcast(new Intent("com.rang.ASK").setPackage("com.rang.reader").putExtra("top",p[1]).putExtra("pkg",pkg),PERM);};
-  void theme(){int[] c;if(pkg.equals(getPackageName())){c=new int[]{sp.getInt("demoBg",0xffe9e2d6),sp.getInt("demoAc",0xff12805c)};how="Sample screen";}else{String s=sp.getString(key("set",pkg),null);if(s!=null)how="Chosen by you";else if((s=sp.getString(key("saw",pkg),null))!=null)how="Read from the screen";
-      if(s!=null){String[] t=s.split(",");c=new int[]{Integer.parseInt(t[0]),Integer.parseInt(t[1])};}else{c=AppColors.guess(this,pkg);how="From the app's theme and icon";}}paint(c[0],c[1],false);}
-  void paint(int bg,int ac,boolean ease){if(anim!=null)anim.cancel();final int b0=pal.bg,a0=pal.ac;Palette to=new Palette(bg,ac,cf.style);if(!ease||root==null){pal=to;tint();return;}anim=ValueAnimator.ofFloat(0,1);anim.setDuration(240);anim.addUpdateListener(v->{float t=(float)v.getAnimatedValue();pal=t>=1?to:new Palette(Palette.mix(b0,to.bg,t),Palette.mix(a0,to.ac,t),cf.style);tint();});anim.start();}
-  void tint(){if(root==null)return;root.setBackgroundColor(pal.bg);kv.pal=pal;kv.invalidate();sv.invalidate();panel.setBackgroundColor(pal.bg);bClip.set(open==1?pal.ac:pal.soft,false);bDrop.set(pal.ac,open==2);bSize.set(open==3?pal.ac:pal.soft,false);for(int i=0;i<sug.getChildCount();i++)if(sug.getChildAt(i)instanceof TextView)((TextView)sug.getChildAt(i)).setTextColor(pal.ink);
+  /** turn changes whenever the keyboard opens or closes, so a late answer for another screen is dropped. */
+  private int turn,tries,top;private boolean twice;/** Colour reading is not running. */private boolean off;
+  private int top(){int[] p=new int[2];root.getLocationOnScreen(p);return p[1];}
+  final Runnable ask=this::read;
+  private void read(){if(root==null||!isInputViewShown())return;Reader r=Reader.me;if(r==null){off=true;note(Reader.OFF);suggest();return;}
+    if(sp.getBoolean("hushed",false))sp.edit().remove("hushed").apply();final int mine=turn;top=top();
+    r.sample(top,new Reader.Got(){
+      @Override public void colours(int[] c){if(mine!=turn||!isInputViewShown())return;if(Math.abs(top()-top)>dp(3)&&again())return;note(1);AppTheme t=AppTheme.keep(RangIME.this,sp,pkg,c);if(!sp.contains(AppTheme.key(RangIME.this,"set",pkg)))paint(t,true);
+        // Some apps move their text box up a moment late, so look once more for the send button.
+        if(c[2]==0&&!twice){twice=true;h.postDelayed(ask,1100);}}
+      @Override public void failed(int code){if(mine!=turn||!isInputViewShown()||code!=Reader.SECURE&&again())return;note(code==1?0:code);paint(AppTheme.of(RangIME.this,sp,pkg,false),true);}});}
+  private boolean again(){if(++tries>=3)return false;h.removeCallbacks(ask);h.postDelayed(ask,500L*tries+300);return true;}
+  /** For the settings screen: 1 the last reading worked, anything else is why it did not. */
+  private void note(int code){if(sp.getInt("lastRead",1)!=code)sp.edit().putInt("lastRead",code).apply();}
+  private void theme(){if(pkg.equals(getPackageName())){AppTheme t=new AppTheme();t.bg=sp.getInt("demoBg",0xffe9e2d6);t.ac=sp.getInt("demoAc",0xff12805c);paint(t,false);}else paint(AppTheme.of(this,sp,pkg,cf.on(Sw.READ)&&Reader.me!=null),false);}
+  private void paint(AppTheme t,boolean ease){paint(t.bg,t.ac,cf.on(Sw.SEND)?t.send:0,ease);}
+  private void paint(int bg,int ac,int send,boolean ease){if(anim!=null)anim.cancel();final int b0=pal.bg,a0=pal.ac,s0=pal.send;Palette to=new Palette(bg,ac,send,cf.style);if(!ease||root==null){pal=to;tint();return;}
+    anim=ValueAnimator.ofFloat(0,1);anim.setDuration(240);anim.addUpdateListener(v->{float t=(float)v.getAnimatedValue();pal=t>=1?to:new Palette(Palette.mix(b0,to.bg,t),Palette.mix(a0,to.ac,t),Palette.mix(s0,to.send,t),cf.style);tint();});anim.start();}
+  private void tint(){if(root==null)return;root.setBackgroundColor(pal.bg);kv.pal=pal;kv.invalidate();sv.invalidate();panel.setBackgroundColor(pal.bg);
+    button(bClip,open==CLIPS||query!=null);button(bSize,open==SIZE);suggest();
     Window w=getWindow().getWindow();if(w!=null){w.setNavigationBarColor(pal.bg);View v=w.getDecorView();int f=v.getSystemUiVisibility();v.setSystemUiVisibility(Palette.lum(pal.bg)>.35?f|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:f&~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}}
-  @Override public void onSharedPreferenceChanged(SharedPreferences s,String k){if(k==null||k.equals("clips")||k.startsWith("saw")||k.startsWith("set"))return;if(k.startsWith("demo")){if(pkg.equals(getPackageName()))paint(s.getInt("demoBg",0xffe9e2d6),s.getInt("demoAc",0xff12805c),true);return;}
-    int st=cf.style;cf=new Conf(s);if(kv!=null){kv.cf=cf;kv.requestLayout();kv.build();if(st!=cf.style)paint(pal.bg,pal.ac,false);}}
+  private void button(Icon i,boolean on){int t=on?pal.ac:pal.card();i.set(on?pal.on:Palette.read(t,pal.ac),t,on);}
+  @Override public void onSharedPreferenceChanged(SharedPreferences s,String k){if(k==null)return;if(k.equals("clips")||k.equals("apps")||k.equals("shotAt")||k.equals("lastRead")||k.equals("hushed")||k.startsWith("saw"))return;
+    if(k.startsWith("setN:")||k.startsWith("setD:")){if(!pkg.equals(getPackageName()))theme();return;}if(k.startsWith("demo")){if(pkg.equals(getPackageName()))paint(s.getInt("demoBg",0xffe9e2d6),s.getInt("demoAc",0xff12805c),0,true);return;}
+    cf=new Conf(s);cf.app(s,pkg);words();if(kv!=null){kv.cf=cf;buttons();kv.requestLayout();kv.build();sv.invalidate();theme();}shots.set(cf.on(Sw.CLIP)&&cf.on(Sw.SHOTS));}
+
   /* ---- panels ---- */
-  void show(int n){open=n;panel.setVisibility(n==1||n==2||n==4?View.VISIBLE:View.GONE);sv.setVisibility(n==3?View.VISIBLE:View.GONE);kv.setVisibility(n==1||n==2||n==4?View.INVISIBLE:View.VISIBLE);kv.cancel();panel.removeAllViews();if(n==1)panel.addView(clipPanel());if(n==2)panel.addView(dropPanel());if(n==4)panel.addView(emojiPanel());panel.scrollTo(0,0);tint();}
-  TextView tv(String s,float size,int col){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(col);t.setTypeface(Typeface.create("sans-serif-medium",0));return t;}
+  private void show(int n){open=n;boolean over=n==CLIPS||n==EMOJI;panel.setVisibility(over?View.VISIBLE:View.GONE);sv.setVisibility(n==SIZE?View.VISIBLE:View.GONE);hitRow.setVisibility(query!=null&&n==KEYS?View.VISIBLE:View.GONE);
+    kv.cancel();kv.bar=over;kv.build();lang.mid=kv.middles();panel.removeAllViews();if(n==CLIPS)panel.addView(clipPanel());if(n==EMOJI)panel.addView(emojiPanel());panel.scrollTo(0,0);tint();}
+  private TextView tv(String s,float size,int col){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(col);t.setTypeface(Typeface.create("sans-serif-medium",0));return t;}
   static GradientDrawable round(int col,float r){GradientDrawable g=new GradientDrawable();g.setColor(col);g.setCornerRadius(r);return g;}
-  LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(12),dp(4),dp(12),dp(12));return l;}
-  View head(String t,String b,Runnable r){LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);l.addView(tv(t,15,pal.ink),new LinearLayout.LayoutParams(0,-2,1));if(b!=null){TextView x=tv(b,14,pal.ac);x.setPadding(dp(10),dp(10),dp(4),dp(10));x.setOnClickListener(v->r.run());l.addView(x);}else l.setMinimumHeight(dp(40));return l;}
-  View clipPanel(){LinearLayout l=col();List<Clips.Clip> all=clips.list();l.addView(head("Clipboard",all.isEmpty()?null:"Clear unpinned",()->{clips.all.removeIf(c->!c.pin);clips.save();show(1);}));if(all.isEmpty())l.addView(tv("Copy something and it lands here. Unpinned clips go after an hour.",15,pal.soft));
-    for(Clips.Clip c:all){LinearLayout r=new LinearLayout(this);r.setGravity(Gravity.CENTER_VERTICAL);r.setBackground(round(pal.card(),dp(14)));r.setPadding(dp(10),0,dp(2),0);String code=Clips.code(c.t);if(code!=null){TextView b=tv(code,15,pal.on);b.setBackground(round(pal.ac,dp(9)));b.setPadding(dp(9),dp(6),dp(9),dp(6));b.setOnClickListener(v->{put(code);show(0);});r.addView(b);}
-      TextView t=tv(c.t.length()>240?c.t.substring(0,240):c.t,15,Palette.read(pal.card(),pal.ac));t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);t.setPadding(dp(8),dp(11),dp(6),dp(11));t.setOnClickListener(v->{put(c.t);show(0);});r.addView(t,new LinearLayout.LayoutParams(0,-2,1));
-      Icon p=new Icon(this,Icon.PIN,"Pin");p.set(c.pin?pal.ac:pal.soft,c.pin);p.setOnClickListener(v->{c.pin=!c.pin;c.at=System.currentTimeMillis();clips.save();show(1);});r.addView(p,dp(42),dp(44));Icon x=new Icon(this,Icon.X,"Delete");x.set(pal.soft,false);x.setOnClickListener(v->{clips.all.remove(c);clips.save();show(1);});r.addView(x,dp(42),dp(44));
-      LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(7);l.addView(r,lp);}return l;}
-  View dropPanel(){LinearLayout l=col();String app=pkg;try{app=getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg,0)).toString();}catch(Exception e){}
-    boolean own=pkg.equals(getPackageName()),set=sp.contains(key("set",pkg));l.addView(head(app,set?"Back to automatic":"Settings",()->{if(set){sp.edit().remove(key("set",pkg)).apply();show(0);theme();h.postDelayed(ask,300);}else startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}));
-    TextView s=tv(how+(own?".":". Tap a colour to choose your own for this app."),14,pal.soft);l.addView(s);if(own)return l;
-    int[] g=AppColors.guess(this,pkg);LinkedHashSet<Integer> b=new LinkedHashSet<>(),a=new LinkedHashSet<>();b.add(pal.bg);if(seen!=null)b.add(seen[0]);b.add(g[0]);Collections.addAll(b,0xffffffff,0xfff1f3f4,0xffefeae2,0xff1f1f1f,0xff121212,0xff0b141a,0xff000000);
-    a.add(pal.ac);if(seen!=null)for(int i=1;i<seen.length;i++)if(seen[i]!=0)a.add(seen[i]);a.add(g[1]);a.addAll(AppColors.icon(this,pkg));for(int i=0;i<12;i++)a.add(Color.HSVToColor(new float[]{i*30,.72f,Palette.lum(pal.bg)>.35?.72f:.95f}));l.addView(swatches("Background",b,true));l.addView(swatches("Accent",a,false));return l;}
-  View swatches(String t,Set<Integer> cs,boolean bg){LinearLayout o=new LinearLayout(this);o.setOrientation(LinearLayout.VERTICAL);TextView n=tv(t,14,pal.ink);n.setPadding(0,dp(10),0,dp(6));o.addView(n);HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);LinearLayout r=new LinearLayout(this);boolean first=true;
-    for(int c:cs){View v=new View(this);GradientDrawable g=round(c,dp(22));g.setStroke(dp(first?3:1),first?pal.ink:pal.edge);first=false;v.setBackground(g);v.setContentDescription(String.format("#%06X",c&0xffffff));v.setOnClickListener(x->{int nb=bg?c:pal.bg,na=bg?pal.ac:c;sp.edit().putString(key("set",pkg),nb+","+na).apply();how="Chosen by you";paint(nb,na,false);show(2);});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(44),dp(44));lp.rightMargin=dp(8);r.addView(v,lp);}hs.addView(r);o.addView(hs);return o;}
+  private LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(12),dp(4),dp(12),dp(12));return l;}
+  private Icon small(int res,String label,int col,int tone,boolean on,Runnable r){Icon i=new Icon(this,res,label);i.set(col,tone,on);i.setOnClickListener(v->r.run());return i;}
+  private View clipPanel(){LinearLayout l=col();List<Clips.Clip> all=clips.list();LinearLayout hd=new LinearLayout(this);hd.setGravity(Gravity.CENTER_VERTICAL);hd.addView(tv("Clipboard",15,pal.ink),new LinearLayout.LayoutParams(0,-2,1));
+    if(!all.isEmpty()){TextView x=tv("Clear unpinned",14,pal.ink);x.setPadding(dp(10),dp(10),dp(8),dp(10));x.setOnClickListener(v->{clips.all.removeIf(c->!c.pin);clips.save();fresh=null;show(CLIPS);});hd.addView(x);hd.addView(small(R.drawable.search,"Search the clipboard",pal.on,pal.ac,false,()->{query="";kv.page=KeyView.LETTERS;kv.shift=0;show(KEYS);}),dp(44),dp(42));}else hd.setMinimumHeight(dp(42));l.addView(hd);
+    if(all.isEmpty())l.addView(tv(cf.on(Sw.PICS)?"Copy some text or a picture and it lands here. Unpinned clips go after an hour.":"Copy something and it lands here. Unpinned clips go after an hour.",15,pal.soft));
+    for(Clips.Clip c:all){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(7);l.addView(clip(c),lp);}return l;}
+  private View clip(Clips.Clip c){int card=pal.card();LinearLayout box=new LinearLayout(this),r=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setBackground(round(card,dp(16)));r.setGravity(Gravity.CENTER_VERTICAL);r.setPadding(dp(10),0,dp(2),0);box.addView(r);
+    if(c.pic()){View p=picture(c,54);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(54),dp(54));lp.setMargins(0,dp(8),dp(4),dp(8));r.addView(p,lp);p.setOnClickListener(v->{paste(c);});}
+    TextView t=tv(c.t.length()>240?c.t.substring(0,240):c.t,15,Palette.read(card,pal.ac));t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);t.setPadding(dp(8),dp(11),dp(6),dp(11));t.setOnClickListener(v->paste(c));r.addView(t,new LinearLayout.LayoutParams(0,-2,1));
+    int soft=Palette.mix(Palette.read(card,pal.ac),card,.2f);r.addView(small(R.drawable.pin,c.pin?"Unpin":"Pin",c.pin?pal.on:soft,c.pin?pal.ac:0,c.pin,()->{c.pin=!c.pin;c.at=System.currentTimeMillis();clips.save();show(CLIPS);}),dp(42),dp(44));
+    r.addView(small(R.drawable.delete,"Delete",soft,0,false,()->{clips.all.remove(c);if(fresh==c)fresh=null;clips.save();show(CLIPS);}),dp(42),dp(44));
+    if(!c.pic()&&cf.on(Sw.PICKS)){List<Clips.Pick> ps=Clips.picks(c.t);if(!ps.isEmpty()){LinearLayout row=new LinearLayout(this);row.setPadding(dp(10),0,dp(10),dp(10));for(Clips.Pick p:ps)row.addView(chip(p),chipGap());HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);hs.addView(row);box.addView(hs);}}return box;}
+  private LinearLayout.LayoutParams chipGap(){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.rightMargin=dp(7);return p;}
+  /** One piece of a longer clip, pasted on its own. */
+  private TextView chip(Clips.Pick p){SpannableString s=new SpannableString(p.kind+"  "+p.text);s.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),p.kind.length(),s.length(),0);TextView b=tv("",14,pal.on);b.setText(s);b.setSingleLine();b.setMaxWidth(dp(250));b.setEllipsize(TextUtils.TruncateAt.END);b.setBackground(round(pal.ac,dp(12)));b.setPadding(dp(11),dp(7),dp(11),dp(7));b.setOnClickListener(v->{fresh=null;put(p.text);leave();});return b;}
+  private View picture(Clips.Clip c,int size){ImageView i=new ImageView(this);i.setImageBitmap(clips.small(c));i.setScaleType(ImageView.ScaleType.CENTER_CROP);i.setBackground(round(pal.fn,dp(10)));i.setClipToOutline(true);i.setContentDescription("Paste "+c.t);return i;}
+  private void leave(){query=null;show(KEYS);suggest();}
   static final String EMO="😀 😁 😂 🤣 😊 😇 🙂 🙃 😉 😍 🥰 😘 😋 😜 🤪 🤗 🤔 🤐 😐 😑 😏 😒 🙄 😬 😌 😔 😴 😷 🤒 🥵 🥶 🥳 😎 🤓 😕 😟 😮 😲 😳 🥺 😢 😭 😤 😡 🤯 😱 😅 🙈 🙉 🙊 👍 👎 👌 ✌ 🤞 🤘 👋 🙏 👏 🙌 💪 🤝 ☝ 👇 👉 👈 ❤ 🧡 💛 💚 💙 💜 🖤 🤍 💔 💯 💥 🔥 ✨ ⭐ 🎉 🎂 🍰 🧁 🍫 🍩 ☕ 🍵 🍕 🍔 🍛 🥭 🍎 🌶 🏃 🚴 🏏 ⚽ 🎵 🎧 📷 📱 💻 💡 📌 📎 ✅ ❌ ❓ ❗ ⏰ 📅 🚌 🚆 🚗 🛵 ✈ 🏠 🌧 ☀ 🌙 🌈 🌸 🌹 🪔 🐶 🐱 🦁 🐘 💰 🛒 🎁";
-  View emojiPanel(){LinearLayout l=col();l.addView(head("Emoji","ABC",()->show(0)));int n=8;LinearLayout r=null;int i=0;Paint p=new Paint();for(String e:EMO.split(" ")){if(!p.hasGlyph(e))continue;if(i++%n==0){r=new LinearLayout(this);l.addView(r,new LinearLayout.LayoutParams(-1,dp(46)));}TextView t=tv(e.length()==1?e+"\uFE0F":e,25,pal.ink);t.setGravity(Gravity.CENTER);t.setOnClickListener(v->put(((TextView)v).getText().toString()));r.addView(t,new LinearLayout.LayoutParams(0,-1,1));}while(i++%n!=0)r.addView(new View(this),new LinearLayout.LayoutParams(0,-1,1));return l;}
+  private View emojiPanel(){LinearLayout l=col();int n=8;LinearLayout r=null;int i=0;Paint p=new Paint();for(String e:EMO.split(" ")){if(!p.hasGlyph(e))continue;if(i++%n==0){r=new LinearLayout(this);l.addView(r,new LinearLayout.LayoutParams(-1,dp(46)));}TextView t=tv(e.length()==1?e+"\uFE0F":e,25,pal.ink);t.setGravity(Gravity.CENTER);t.setOnClickListener(v->put(((TextView)v).getText().toString()));r.addView(t,new LinearLayout.LayoutParams(0,-1,1));}while(i++%n!=0)r.addView(new View(this),new LinearLayout.LayoutParams(0,-1,1));return l;}
+
+  /* ---- clipboard ---- */
+  /** What is being searched for in the clipboard, or null. */
+  private String query;
+  private void copied(){try{if(pass||!cf.on(Sw.CLIP))return;ClipData c=cm.getPrimaryClip();if(c==null||c.getItemCount()==0)return;PersistableBundle x=c.getDescription().getExtras();if(x!=null&&x.getBoolean("android.content.extra.IS_SENSITIVE"))return;
+      CharSequence t=c.getItemAt(0).getText();if(t!=null&&t.length()>0){clips.add(t.toString());pictured();return;}
+      Uri u=c.getItemAt(0).getUri();if(u!=null&&cf.on(Sw.PICS)&&"content".equals(u.getScheme())){String m=null;ClipDescription ds=c.getDescription();for(int i=0;i<ds.getMimeTypeCount();i++)if(ds.getMimeType(i).startsWith("image/"))m=ds.getMimeType(i);clips.add(getContentResolver(),u,m,"Picture",this::pictured);}
+    }catch(RuntimeException e){}}
+  /** The newest clip is ready to offer. */
+  private void pictured(){if(clips.all.isEmpty())return;fresh=clips.all.get(0);freshAt=SystemClock.uptimeMillis();suggest();if(open==CLIPS)show(CLIPS);}
+  private void paste(Clips.Clip c){fresh=null;if(!c.pic()){put(c.t);leave();return;}
+    InputConnection ic=getCurrentInputConnection();EditorInfo e=getCurrentInputEditorInfo();if(ic==null||e==null)return;String[] ok=Build.VERSION.SDK_INT>=25&&e.contentMimeTypes!=null?e.contentMimeTypes:new String[0];boolean same=false,png=false;for(String m:ok){same|=ClipDescription.compareMimeTypes(c.m,m);png|=ClipDescription.compareMimeTypes("image/png",m);}
+    if(!same&&png){final int mine=turn;clips.png(c,()->{if(mine==turn)paste(c);},()->say("That picture could not be converted"));return;}
+    boolean done=same&&ic.commitContent(new InputContentInfo(ClipFiles.uri(c),new ClipDescription(c.t,new String[]{c.m})),InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,null);leave();if(!done)say("This text box doesn't take pictures");}
+  /** A short message on the strip. */
+  private String said;private void say(String s){said=s;suggest();h.postDelayed(()->{if(s.equals(said)){said=null;suggest();}},4000);}
+  private void search(){sug.removeAllViews();sug.addView(small(R.drawable.back,"Back to the clipboard",pal.ink,0,false,()->{query=null;show(CLIPS);}),dp(42),dp(42));TextView t=tv(query.isEmpty()?"Search the clipboard":query+"|",16,query.isEmpty()?pal.soft:pal.ink);t.setSingleLine();t.setEllipsize(TextUtils.TruncateAt.START);sug.addView(t,new LinearLayout.LayoutParams(0,-2,1));
+    hits.removeAllViews();List<Clips.Clip> l=clips.find(query);if(l.isEmpty()){TextView n=tv("Nothing found",15,pal.soft);n.setPadding(dp(8),dp(16),0,0);hits.addView(n);}
+    int card=pal.card();for(Clips.Clip c:l){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-1);lp.rightMargin=dp(7);if(c.pic()){View p=picture(c,56);p.setOnClickListener(v->paste(c));lp.width=dp(56);hits.addView(p,lp);continue;}
+      TextView b=tv(around(c.t,query),14,Palette.read(card,pal.ac));b.setMaxLines(2);b.setEllipsize(TextUtils.TruncateAt.END);b.setGravity(Gravity.CENTER_VERTICAL);b.setMaxWidth(dp(210));b.setBackground(round(card,dp(14)));b.setPadding(dp(12),dp(6),dp(12),dp(6));b.setOnClickListener(v->paste(c));hits.addView(b,lp);}}
+  /** Starts a long clip near the match, so the match can be seen. */
+  private static String around(String t,String q){String s=t.replace('\n',' ');int i=s.toLowerCase(Locale.ROOT).indexOf(q.trim().toLowerCase(Locale.ROOT));int a=Math.max(0,i-12);return(a>0?"…":"")+s.substring(a,Math.min(s.length(),a+90));}
+
   /* ---- typing ---- */
-  void put(String s){InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(s,1);}
-  String before(int n){InputConnection ic=getCurrentInputConnection();CharSequence c=ic==null?null:ic.getTextBeforeCursor(n,0);return c==null?"":c.toString();}
-  String word(){String b=before(40);int i=b.length();while(i>0&&(Character.isLetter(b.charAt(i-1))||b.charAt(i-1)=='\''))i--;return b.substring(i);}
-  void caps(){if(kv.shift==2)return;EditorInfo e=getCurrentInputEditorInfo();InputConnection ic=getCurrentInputConnection();int s=e!=null&&ic!=null&&!pass&&(e.inputType&InputType.TYPE_MASK_CLASS)==InputType.TYPE_CLASS_TEXT&&ic.getCursorCapsMode(e.inputType)!=0?1:0;if(s!=kv.shift){kv.shift=s;kv.invalidate();}}
-  void suggest(){if(sug==null)return;sug.removeAllViews();List<Object[]> l=new ArrayList<>();String w=quiet?"":word();
-    if(!pass&&w.isEmpty()&&fresh>0&&SystemClock.uptimeMillis()-fresh<60000&&!clips.all.isEmpty()){String t=clips.all.get(0).t,c=Clips.code(t),x=c==null?t:c;l.add(new Object[]{"Paste "+x.replace('\n',' '),x,true});}
-    else if(!w.isEmpty())for(String s:lang.suggest(w))l.add(new Object[]{s,s,false});
-    for(Object[] o:l){TextView t=tv((String)o[0],16,pal.ink);t.setSingleLine();t.setEllipsize(TextUtils.TruncateAt.END);t.setGravity(Gravity.CENTER);t.setPadding(dp(4),0,dp(4),0);t.setOnClickListener(v->{InputConnection ic=getCurrentInputConnection();if(ic==null)return;if((Boolean)o[2]){fresh=0;ic.commitText((String)o[1],1);}else{ic.beginBatchEdit();ic.deleteSurroundingText(word().length(),0);ic.commitText(o[1]+" ",1);ic.endBatchEdit();}});sug.addView(t,new LinearLayout.LayoutParams(0,-1,1));}}
-  public void key(String k){InputConnection ic=getCurrentInputConnection();if(ic==null)return;switch(k){
-      case"shift":if(kv.page==0)kv.shift=(kv.shift+1)%3;else kv.page=kv.page==1?2:1;kv.build();return;
-      case"page":kv.page=kv.page==0?1:0;kv.build();return;case"emoji":show(4);return;case"back":repeatBack();return;
-      case"enter":{EditorInfo e=getCurrentInputEditorInfo();int a=e.imeOptions&EditorInfo.IME_MASK_ACTION;if((e.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)==0&&a!=EditorInfo.IME_ACTION_NONE&&a!=EditorInfo.IME_ACTION_UNSPECIFIED)ic.performEditorAction(a);else sendKeyChar('\n');return;}
-      case"space":{String b=before(2);if(!quiet&&b.length()==2&&b.charAt(1)==' '&&Character.isLetterOrDigit(b.charAt(0))){ic.beginBatchEdit();ic.deleteSurroundingText(1,0);ic.commitText(". ",1);ic.endBatchEdit();}else ic.commitText(" ",1);if(kv.page!=0&&!quiet){kv.page=0;kv.build();}return;}
-      default:EditorInfo ei=getCurrentInputEditorInfo();if(ei!=null&&ei.inputType==InputType.TYPE_NULL)sendKeyChar(kv.label(k).charAt(0));else ic.commitText(kv.label(k),1);if(kv.shift==1){kv.shift=0;kv.invalidate();}}}
-  public void repeatBack(){InputConnection ic=getCurrentInputConnection();if(ic!=null)sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);}
-  public void digit(String s){put(s);}
-  public void cursor(int n){for(int i=0;i<Math.abs(n);i++){if(n<0?before(1).isEmpty():after())return;sendDownUpKeyEvents(n<0?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT);}}
+  /** The touches of the word being typed, and the ones just rubbed out, by their place in the word. */
+  private final List<Lang.Tap> taps=new ArrayList<>();private final Map<Integer,Lang.Tap> cut=new HashMap<>();
+  /** The last autocorrection {typed, fixed, what followed}, so one backspace can undo it. */
+  private String[] last;private final Set<String> kept=new HashSet<>();/** The last space came with a tapped word. */private boolean spaced;
+  private void forget(){taps.clear();cut.clear();}
+  private void put(String s){if(query!=null){query+=s;search();return;}InputConnection ic=getCurrentInputConnection();if(ic!=null)ic.commitText(s,1);}
+  private String before(int n){InputConnection ic=getCurrentInputConnection();CharSequence c=ic==null?null:ic.getTextBeforeCursor(n,0);return c==null?"":c.toString();}
+  private static boolean wordly(char c){return Character.isLetter(c)||c=='\'';}
+  private static String tail(String b){int i=b.length();while(i>0&&wordly(b.charAt(i-1)))i--;return b.substring(i);}
+  private String word(){return tail(before(40));}
+  /** The touches, if they still match the word on the screen. */
+  private List<Lang.Tap> synced(String w){if(taps.size()!=w.length())return null;for(int i=0;i<w.length();i++)if(taps.get(i).c!=Character.toLowerCase(w.charAt(i)))return null;return taps;}
+  private void caps(){if(kv.shift==2||query!=null)return;EditorInfo e=getCurrentInputEditorInfo();InputConnection ic=getCurrentInputConnection();int s=cf.on(Sw.CAPS)&&e!=null&&ic!=null&&!pass&&(e.inputType&InputType.TYPE_MASK_CLASS)==InputType.TYPE_CLASS_TEXT&&ic.getCursorCapsMode(e.inputType)!=0?1:0;if(s!=kv.shift){kv.shift=s;kv.invalidate();}}
+  /** Words are only changed in ordinary text, and never inside a link, a handle or a code. */
+  private boolean mayFix(String b,String w){EditorInfo e=getCurrentInputEditorInfo();if(!cf.on(Sw.AUTO)||quiet||plain||e==null||(e.inputType&InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)!=0||kept.contains(w.toLowerCase(Locale.ENGLISH)))return false;int i=b.length()-w.length();return i<=0||"@/\\#_.~$&=-".indexOf(b.charAt(i-1))<0&&!Character.isDigit(b.charAt(i-1));}
+  private boolean midWord(){InputConnection ic=getCurrentInputConnection();CharSequence c=ic==null?null:ic.getTextAfterCursor(1,0);return c!=null&&c.length()>0&&wordly(c.charAt(0));}
+
+  /** Android can stop a keyboard without warning, so what was learned is written down soon after. */
+  private final Runnable keep=()->learn.save();
+  /** A word has ended with sep: fix it if needed, and learn from it. */
+  private void end(InputConnection ic,String sep){String b=before(40),w=tail(b);if(w.isEmpty()||quiet||b.length()>=40&&w.length()>=40||midWord()){ic.commitText(sep,1);forget();return;}
+    List<Lang.Tap> t=synced(w);String fix=mayFix(b,w)?lang.look(w,t,true).fix:null;
+    if(fix!=null){ic.beginBatchEdit();ic.deleteSurroundingText(w.length(),0);ic.commitText(fix+sep,1);ic.endBatchEdit();last=new String[]{w,fix,sep};touches(t,fix);}else{ic.commitText(sep,1);done(w,t,1);}forget();}
+  private boolean mayLearn(){return!secret&&!quiet&&!plain;}
+  private void done(String w,List<Lang.Tap> t,int by){h.removeCallbacks(keep);h.postDelayed(keep,4000);String l=w.toLowerCase(Locale.ENGLISH);if(!mayLearn()||l.length()<2||l.indexOf('\'')==0)return;if(by>1||!lang.knows(l)){if(cf.on(Sw.OWN)&&l.length()<=24)learn.word(l,by);}else touches(t,w);}
+  /** Each touch now counts for the letter it turned out to mean. */
+  private void touches(List<Lang.Tap> t,String w){if(t==null||t.size()!=w.length()||!mayLearn()||!cf.on(Sw.TOUCH))return;for(int i=0;i<w.length();i++)touch(t.get(i),Character.toLowerCase(w.charAt(i))-'a');}
+  private void touch(Lang.Tap t,int l){if(l>=0&&l<26&&lang.mid[l]!=null)learn.touch(l,t.x-lang.mid[l][0],t.y-lang.mid[l][1]);}
+
+  private void suggest(){if(sug==null)return;if(query!=null){search();return;}sug.removeAllViews();
+    if(said!=null){notice(said,null,null,null);return;}
+    String b=quiet?"":before(40),w=tail(b);boolean clip=fresh!=null&&SystemClock.uptimeMillis()-freshAt<60000&&clips.all.contains(fresh);
+    if(open==CLIPS)return;if(!pass&&w.isEmpty()&&clip){offer(fresh);return;}
+    if(w.isEmpty()){if(off&&cf.on(Sw.WARN)&&cf.on(Sw.READ)&&Reader.me==null&&!pass&&!sp.getBoolean("hushed",false))notice(Reader.enabled(this)?"Colour reading has stopped":"Colour reading is off","Turn on",()->go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),()->{sp.edit().putBoolean("hushed",true).apply();suggest();});return;}
+    if(!cf.on(Sw.SUGGEST))return;Lang.Found f=lang.look(w,synced(w),mayFix(b,w));
+    for(String s:f.show){boolean fix=s.equals(f.fix);TextView t=tv(s,16,fix?Palette.read(pal.card(),pal.ac):pal.ink);if(fix)t.setBackground(new InsetDrawable(round(pal.card(),dp(14)),dp(3),dp(5),dp(3),dp(5)));t.setSingleLine();t.setEllipsize(TextUtils.TruncateAt.END);t.setGravity(Gravity.CENTER);t.setPadding(dp(6),0,dp(6),0);t.setOnClickListener(v->choose(s));sug.addView(t,new LinearLayout.LayoutParams(0,-1,1));}}
+  private void choose(String s){InputConnection ic=getCurrentInputConnection();if(ic==null)return;String w=word();List<Lang.Tap> t=synced(w);ic.beginBatchEdit();ic.deleteSurroundingText(w.length(),0);ic.commitText(s+" ",1);ic.endBatchEdit();last=null;spaced=true;
+    if(s.equals(w)){boolean odd=!lang.knows(w.toLowerCase(Locale.ENGLISH));kept.add(w.toLowerCase(Locale.ENGLISH));done(w,t,odd?Learn.KNOWN:1);}else if(t!=null&&(s.length()==w.length()||s.toLowerCase(Locale.ENGLISH).startsWith(w.toLowerCase(Locale.ENGLISH))))touches(t,s.substring(0,w.length()));forget();}
+  /** Offers what was just copied. */
+  private void offer(Clips.Clip c){LinearLayout r=new LinearLayout(this);r.setGravity(Gravity.CENTER_VERTICAL);r.setPadding(dp(6),0,dp(6),0);HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);hs.addView(r);sug.addView(hs,new LinearLayout.LayoutParams(-1,-2));
+    if(c.pic()){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(36),dp(36));lp.rightMargin=dp(8);View p=picture(c,36);p.setOnClickListener(v->paste(c));r.addView(p,lp);}
+    else if(cf.on(Sw.PICKS))for(Clips.Pick p:Clips.picks(c.t))r.addView(chip(p),chipGap());
+    TextView t=tv(c.pic()?"Paste "+c.t.toLowerCase(Locale.ENGLISH):"Paste "+c.t.trim().replace('\n',' '),16,pal.ink);t.setSingleLine();t.setMaxWidth(dp(230));t.setEllipsize(TextUtils.TruncateAt.END);t.setPadding(dp(4),dp(9),dp(4),dp(9));t.setOnClickListener(v->paste(c));r.addView(t);}
+  private void notice(String s,String act,Runnable a,Runnable x){TextView t=tv(s,14,pal.ink);t.setSingleLine();t.setEllipsize(TextUtils.TruncateAt.END);t.setPadding(dp(8),0,dp(6),0);sug.addView(t,new LinearLayout.LayoutParams(0,-2,1));
+    if(act!=null){TextView b=tv(act,14,pal.on);b.setBackground(round(pal.ac,dp(14)));b.setPadding(dp(12),dp(6),dp(12),dp(6));b.setOnClickListener(v->a.run());sug.addView(b);}if(x!=null)sug.addView(small(R.drawable.close,"Hide this",pal.ink,0,false,x),dp(38),dp(42));}
+  private void go(Intent i){requestHideSelf(0);startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
+
+  @Override public void key(String k,float x,float y){InputConnection ic=getCurrentInputConnection();boolean sp1=spaced;if(!k.equals("back"))last=null;if(!k.equals("shift"))spaced=false;switch(k){
+      case"shift":if(kv.page==KeyView.LETTERS)kv.shift=(kv.shift+1)%3;else kv.page=kv.page==KeyView.SYMBOLS?KeyView.MORE:KeyView.SYMBOLS;kv.build();return;
+      case"page":if(open!=KEYS){kv.page=KeyView.SYMBOLS;show(KEYS);}else page(kv.page==KeyView.LETTERS?KeyView.SYMBOLS:KeyView.LETTERS);return;
+      case"abc":kv.page=KeyView.LETTERS;show(KEYS);return;case"sym":page(KeyView.SYMBOLS);return;case"pad":page(KeyView.PAD);return;case"emoji":query=null;show(EMOJI);return;}
+    if(query!=null){if(k.equals("back"))repeatBack();else if(k.equals("enter")){query=null;show(CLIPS);}else{query+=k.equals("space")?" ":kv.label(k);search();if(kv.shift==1)kv.shift=0;kv.invalidate();}return;}
+    if(ic==null)return;EditorInfo e=getCurrentInputEditorInfo();switch(k){
+      case"back":if(!undo(ic))rub(ic);return;
+      case"enter":{String w=word();if(!w.isEmpty()&&!midWord())done(w,synced(w),1);forget();int a=e.imeOptions&EditorInfo.IME_MASK_ACTION;if((e.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)==0&&a!=EditorInfo.IME_ACTION_NONE&&a!=EditorInfo.IME_ACTION_UNSPECIFIED)ic.performEditorAction(a);else sendKeyChar('\n');return;}
+      case"space":{String b=before(2);if(cf.on(Sw.DOT)&&!quiet&&b.length()==2&&b.charAt(1)==' '&&Character.isLetterOrDigit(b.charAt(0))){ic.beginBatchEdit();ic.deleteSurroundingText(1,0);ic.commitText(". ",1);ic.endBatchEdit();}else end(ic," ");if((kv.page==KeyView.SYMBOLS||kv.page==KeyView.MORE)&&!quiet)page(KeyView.LETTERS);return;}
+      default:String s=kv.label(k);if(e!=null&&e.inputType==InputType.TYPE_NULL)sendKeyChar(s.charAt(0));
+        else if(Engine.li(k)>=0)letter(ic,k.charAt(0),s,x,y);
+        else if(".,!?;:".contains(k)){if(sp1&&before(1).equals(" ")){ic.beginBatchEdit();ic.deleteSurroundingText(1,0);ic.commitText(s,1);ic.endBatchEdit();forget();}else end(ic,s);}
+        else{ic.commitText(s,1);if(!k.equals("'"))forget();}
+        if(kv.shift==1){kv.shift=0;kv.invalidate();}}}
+  private void page(int p){kv.page=p;kv.build();if(p==KeyView.LETTERS)lang.mid=kv.middles();}
+  private void letter(InputConnection ic,char c,String s,float x,float y){String w=quiet?"":word();if(w.isEmpty()||synced(w)==null){taps.clear();if(w.isEmpty()&&cut.size()>1)cut.keySet().removeIf(i->i>0);}
+    if(w.length()==taps.size()){Lang.Tap was=cut.remove(taps.size()),now=new Lang.Tap(c,x,y);
+      // Rubbed out and replaced by a letter next to it: the first touch was meant for this one.
+      if(was!=null&&was.c!=c&&mayLearn()&&cf.on(Sw.TOUCH)){float[] m=lang.mid[c-'a'];if(m!=null&&Math.hypot(was.x-m[0],was.y-m[1])<1.3){learn.slip(was.c-'a',c-'a');touch(was,c-'a');}}taps.add(now);}
+    ic.commitText(s,1);}
+  /** One backspace right after an autocorrection brings back what was typed, and the word is left alone from then on. */
+  private boolean undo(InputConnection ic){String[] l=last;last=null;if(l==null)return false;String now=l[1]+l[2];if(!before(now.length()).equals(now))return false;ic.beginBatchEdit();ic.deleteSurroundingText(now.length(),0);ic.commitText(l[0]+l[2],1);ic.endBatchEdit();kept.add(l[0].toLowerCase(Locale.ENGLISH));done(l[0],null,Learn.KNOWN);return true;}
+  private void rub(InputConnection ic){if(!quiet&&!taps.isEmpty()){if(synced(word())!=null){int i=taps.size()-1;cut.put(i,taps.remove(i));}else forget();}sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);}
+  @Override public void repeatBack(){if(query!=null){if(!query.isEmpty())query=query.substring(0,query.offsetByCodePoints(query.length(),-1));search();return;}InputConnection ic=getCurrentInputConnection();if(ic!=null)rub(ic);}
+  @Override public void digit(String s){forget();put(s);}
+  @Override public void cursor(int n){if(query!=null)return;forget();last=null;for(int i=0;i<Math.abs(n);i++){if(n<0?before(1).isEmpty():after())return;sendDownUpKeyEvents(n<0?KeyEvent.KEYCODE_DPAD_LEFT:KeyEvent.KEYCODE_DPAD_RIGHT);}}
   private boolean after(){InputConnection ic=getCurrentInputConnection();CharSequence c=ic==null?null:ic.getTextAfterCursor(1,0);return c==null||c.length()==0;}
-  public void pick(){getSystemService(InputMethodManager.class).showInputMethodPicker();}
-  public void emoji(){show(4);}
-  public int[] next(){if(pass)return null;String b=before(1);return lang.next(b.isEmpty()?' ':b.charAt(0));}
+  @Override public void pick(){getSystemService(InputMethodManager.class).showInputMethodPicker();}
+  @Override public void settings(){go(new Intent(this,MainActivity.class));}
+  @Override public int[] next(){if(pass)return null;String b=query!=null?query:before(1);return lang.next(b.isEmpty()?' ':b.charAt(b.length()-1));}
+  @Override public float[][] touch(){return cf.on(Sw.TOUCH)?learn.shift():null;}
 }

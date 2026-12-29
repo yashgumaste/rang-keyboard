@@ -5,18 +5,21 @@ import java.util.*;
 final class Engine {
   static final float[] F={8.25f,1.6f,2.95f,3.66f,12.05f,2.23f,2.16f,5.06f,7.34f,.22f,.88f,4.15f,2.54f,7.04f,7.96f,2.02f,.09f,6.02f,6.32f,9.18f,2.91f,1.05f,1.98f,.19f,2.07f,.08f};
   static final String[][] PAGES={{"qwertyuiop","asdfghjkl","zxcvbnm"},{"1234567890","@#₹_&-+()/","*\"':;!?"},{"~`|•√π÷×§∆","£¢€¥^°={}\\","%©®™✓[]"}};
+  /** The symbol pages when the number row already shows the digits. */
+  static final String[][] WITH_ROW={PAGES[0],{"@#₹_&-+()/","%=<>[]{}|\\","*\"':;!?"},{"~`^°•√π∆§¶","£¢€¥×÷©®™","¿¡«»✓…–"}};
   static final class Site{String k;float x,y,hw,a;Site(String k,float x,float y,float hw,float a){this.k=k;this.x=x;this.y=y;this.hw=hw;this.a=a;}}
   static final class Pad{final List<Site> s=new ArrayList<>();float w,h,m;}
   static int li(String k){return k.length()==1&&k.charAt(0)>='a'&&k.charAt(0)<='z'?k.charAt(0)-'a':-1;}
   static float norm(String k){int i=li(k);return i<0?.5f:(float)Math.sqrt(F[i]/12.05);}
   static float grow(String k,float s){return li(k)<0?1:1+s*.6f*(norm(k)-.5f);}
-  static Pad pad(float W,float H,int page,float st,boolean vary,int[] next){
+  /** touch: how far each letter's touches usually land from its middle, in key widths and heights, or null. */
+  static Pad pad(float W,float H,String[] rows,float st,boolean vary,int[] next,float[][] touch){
     Pad p=new Pad();float u=W/10,h=H/3;p.w=W;p.h=H;p.m=(u/h)*(u/h);
-    for(int r=0;r<3;r++){String row=PAGES[page][r];int n=row.length();float side=r==2?1.5f:n==10?0:vary?.22f:.5f,span=10-2*side,sum=0,y=h*(r+.5f);
+    for(int r=0;r<3;r++){String row=rows[r];int n=row.length();float side=r==2?1.5f:n==10?0:vary?.22f:.5f,span=10-2*side,sum=0,y=h*(r+.5f);
       for(int i=0;i<n;i++)sum+=vary?grow(""+row.charAt(i),st):1;float k=span/sum,x=side*u;
       if(r==2)p.s.add(new Site("shift",.75f*u,y,.75f*u,.6f*u));
       for(int i=0;i<n;i++){String c=""+row.charAt(i);float w=(vary?grow(c,st):1)*k*u,a=vary?w/2:u/2*grow(c,st);int l=li(c);
-        if(next!=null&&l>=0)a*=1+st*.26f*(next[l]/9f-.33f);p.s.add(new Site(c,x+w/2,y,w/2,a));x+=w;}
+        if(next!=null&&l>=0)a*=1+st*.26f*(next[l]/9f-.33f);p.s.add(new Site(c,x+w/2+(touch!=null&&l>=0?touch[l][0]*u:0),y+(touch!=null&&l>=0?touch[l][1]*h:0),w/2,a));x+=w;}
       if(r==2)p.s.add(new Site("back",W-.75f*u,y,.75f*u,.6f*u));}
     return p;}
   static Site hit(Pad p,float x,float y){Site b=null;float m=Float.MAX_VALUE;for(Site s:p.s){float d=(x-s.x)*(x-s.x)+p.m*(y-s.y)*(y-s.y)-s.a*s.a;if(d<m){m=d;b=s;}}return b;}

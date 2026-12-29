@@ -1,21 +1,65 @@
 package com.rang.keyboard;
-import android.content.Context;
 import java.io.*;import java.util.*;
+/** The word lists, suggestions and autocorrect. No Android classes, so it can be tested on a desktop. */
 final class Lang {
-  final List<String> words=new ArrayList<>();private final Set<String> set=new HashSet<>();private String bi="";
-  Lang(Context c){try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getAssets().open("words.txt")));BufferedReader n=new BufferedReader(new InputStreamReader(c.getAssets().open("next.txt")))){String s;while((s=r.readLine())!=null){words.add(s);set.add(s);}bi=n.readLine();}catch(IOException e){}}
-  int[] next(char prev){prev=Character.toLowerCase(prev);int p=prev>='a'&&prev<='z'?prev-'a'+1:0;int[] o=new int[26];if(bi.length()==702)for(int i=0;i<26;i++)o[i]=bi.charAt(26*p+i)-'0';return o;}
-  /** First what was typed, then completions, then the nearest known word when the typed one looks wrong. */
-  List<String> suggest(String w){String l=w.toLowerCase(Locale.ENGLISH);LinkedHashSet<String> o=new LinkedHashSet<>();o.add(l);
-    if(l.length()>2&&!set.contains(l)){String any=null,slip=null;for(String x:words)if(near(l,x)){if(any==null)any=x;if(slip(l,x)){slip=x;break;}}if(slip!=null)o.add(slip);if(any!=null)o.add(any);}
-    for(String x:words){if(o.size()>=3)break;if(x.startsWith(l))o.add(x);}
-    List<String> r=new ArrayList<>();for(String x:o)r.add(x.equals(l)?w:cased(w,x));return r;}
-  static String cased(String w,String x){boolean caps=w.length()>1&&w.equals(w.toUpperCase(Locale.ENGLISH));if(caps)return x.toUpperCase(Locale.ENGLISH);
+  /** Where a letter was touched, in key widths and row heights. */
+  static final class Tap{final char c;final float x,y;Tap(char c,float x,float y){this.c=c;this.x=x;this.y=y;}}
+  static final class Found{final List<String> show=new ArrayList<>();/** What space will turn the word into, or null. */String fix;}
+  private static final class W{final String s,show;final int z;final boolean offer,indian;W(String s,String show,int z,boolean offer,boolean indian){this.s=s;this.show=show;this.z=z;this.offer=offer;this.indian=indian;}}
+  private static final class Hit{W w;float cost,score;}
+  /** Short forms that are only ever missing an apostrophe, and pairs people write as one word. */
+  private static final Map<String,String> FIX=new HashMap<>();
+  static{String[] f=("i=I im=I'm ive=I've dont=don't doesnt=doesn't didnt=didn't cant=can't wont=won't isnt=isn't arent=aren't wasnt=wasn't werent=weren't hasnt=hasn't havent=haven't hadnt=hadn't couldnt=couldn't wouldnt=wouldn't shouldnt=shouldn't "
+      +"thats=that's whats=what's theres=there's hes=he's shes=she's youre=you're theyre=they're youve=you've weve=we've theyve=they've youll=you'll theyll=they'll itll=it'll wheres=where's hows=how's whos=who's lets=let's "
+      +"alot=a_lot aswell=as_well infact=in_fact atleast=at_least incase=in_case eachother=each_other thankyou=thank_you").split(" ");for(String s:f){int i=s.indexOf('=');FIX.put(s.substring(0,i),s.substring(i+1).replace('_',' '));}}
+
+  private volatile W[] words=new W[0];private volatile Map<String,W> set=new HashMap<>();private volatile String bi="";
+  Learn learn;boolean indian=true,own=true;
+  /** Middles of the letter keys, from the keyboard on screen. */
+  float[][] mid=new float[26][];
+
+  void load(InputStream w,InputStream ind,InputStream next)throws IOException{List<W> l=new ArrayList<>(52000);Map<String,W> m=new HashMap<>(80000);
+    try(BufferedReader r=new BufferedReader(new InputStreamReader(w,"UTF-8"))){String s;while((s=r.readLine())!=null){int i=s.indexOf(' ');if(i<1)continue;boolean no=s.charAt(0)=='!';String show=s.substring(no?1:0,i);W x=new W(show.toLowerCase(Locale.ENGLISH),show,Integer.parseInt(s.substring(i+1)),!no,false);l.add(x);m.put(x.s,x);}}
+    try(BufferedReader r=new BufferedReader(new InputStreamReader(ind,"UTF-8"))){String s;while((s=r.readLine())!=null){if(s.isEmpty())continue;String k=s.toLowerCase(Locale.ENGLISH);W old=m.get(k);if(old!=null)l.remove(old);W x=new W(k,s,Math.max(37,old==null?0:old.z),true,old==null||!old.offer);l.add(x);m.put(k,x);}}
+    l.sort((a,b)->b.z-a.z);try(BufferedReader r=new BufferedReader(new InputStreamReader(next,"UTF-8"))){String s=r.readLine();if(s!=null)bi=s;}set=m;words=l.toArray(new W[0]);}
+
+  int[] next(char prev){prev=Character.toLowerCase(prev);int p=prev>='a'&&prev<='z'?prev-'a'+1:0;int[] o=new int[26];String b=bi;if(b.length()==702)for(int i=0;i<26;i++)o[i]=b.charAt(26*p+i)-'0';return o;}
+  boolean knows(String l){W w=set.get(l);return w!=null&&(indian||!w.indian)||own&&learn!=null&&learn.knows(l);}
+
+  /** What was typed, then the fix, then the likeliest completions. taps may be null. */
+  Found look(String typed,List<Tap> taps,boolean auto){Found f=new Found();String l=typed.toLowerCase(Locale.ENGLISH);f.show.add(typed);if(l.isEmpty())return f;String quick=FIX.get(l);boolean mine=learn!=null&&own&&learn.knows(l);
+    LinkedHashSet<String> o=new LinkedHashSet<>();
+    if(quick!=null&&!mine){String s=l.equals("i")?quick:cased(typed,quick);if(!s.equals(typed)){if(auto)f.fix=s;o.add(s);}}
+    else if(l.length()>2&&!knows(l)){List<Hit> h=near(l,taps);if(!h.isEmpty()){Hit a=h.get(0);if(auto&&!drawn(l)&&sure(l,h)&&!shouty(typed))f.fix=cased(typed,a.w.show);for(int i=0;i<h.size()&&i<2;i++)if(h.get(i).cost<6.5f)o.add(cased(typed,h.get(i).w.show));}}
+    if(o.size()<2&&own&&learn!=null)for(String w:learn.mine()){if(o.size()>=2)break;if(w.length()>l.length()&&w.startsWith(l))o.add(cased(typed,w));}
+    W same=set.get(l);if(same!=null&&same.offer&&(indian||!same.indian)&&!same.show.equals(same.s))o.add(cased(typed,same.show));
+    for(W w:words){if(o.size()>=3)break;if(w.offer&&w.s.length()>l.length()&&(indian||!w.indian)&&w.s.startsWith(l))o.add(cased(typed,w.show));}
+    for(String s:o)if(f.show.size()<3&&!f.show.contains(s))f.show.add(s);return f;}
+  /** Capitals inside a word are deliberate: a name, a code or an abbreviation. */
+  private static boolean shouty(String t){for(int i=1;i<t.length();i++)if(Character.isUpperCase(t.charAt(i)))return!t.equals(t.toUpperCase(Locale.ENGLISH))||t.length()<5;return false;}
+  /** "yesss", "hmmm": stretched on purpose. */
+  private static boolean drawn(String l){for(int i=2;i<l.length();i++)if(l.charAt(i)==l.charAt(i-1)&&l.charAt(i)==l.charAt(i-2))return true;return false;}
+  /** Close enough, common enough, and clearly ahead of the next best word. */
+  private static boolean sure(String l,List<Hit> h){Hit a=h.get(0);int n=l.length();float most=n==3?2.7f:n==4?3.4f:n==5?4f:n<8?5.2f:6.4f;if(a.cost>most||a.w.z<(n<=4?42:n<=5?36:30))return false;return h.size()<2||h.get(1).score-a.score>(n<=4?.7f:.35f);}
+
+  private List<Hit> near(String l,List<Tap> taps){int n=l.length();if(n>24)return Collections.emptyList();float[][] sub=costs(l,taps);List<Hit> best=new ArrayList<>();float cut=9;float[] a=new float[27],b=new float[27],c=new float[27];int span=n<4?1:2;
+    for(W w:words){if(!w.offer||w.indian&&!indian)continue;cut=add(best,w,w.s,l,sub,a,b,c,span,cut);}
+    if(own&&learn!=null)for(String s:learn.mine())if(!set.containsKey(s))cut=add(best,new W(s,s,42,true,false),s,l,sub,a,b,c,span,cut);return best;}
+  private float add(List<Hit> best,W w,String s,String l,float[][] sub,float[] a,float[] b,float[] c,int span,float cut){int m=s.length(),n=l.length();if(m>25||Math.abs(m-n)>span)return cut;float base=(70-w.z)*.127f;if(base>=cut)return cut;
+    char f=s.charAt(0);if(f!=l.charAt(0)&&(f<'a'||f>'z'||sub[0][f-'a']>3.4f)&&(n<2||f!=l.charAt(1)))return cut;
+    float d=dist(l,s,sub,a,b,c,cut-base);float t=d+base;if(t>=cut)return cut;Hit h=new Hit();h.w=w;h.cost=d;h.score=t;int i=0;while(i<best.size()&&best.get(i).score<=t)i++;best.add(i,h);if(best.size()>3)best.remove(3);return best.size()<3?9:best.get(2).score;}
+  /** sub[i][k]: how unlikely it is that touch i was meant for letter k. */
+  private float[][] costs(String l,List<Tap> taps){boolean t=taps!=null&&taps.size()==l.length();float[][] o=new float[l.length()][26];
+    for(int i=0;i<o.length;i++){int me=l.charAt(i)-'a';float x,y;boolean ok=me>=0&&me<26;if(t){x=taps.get(i).x;y=taps.get(i).y;}else if(ok&&mid[me]!=null){x=mid[me][0];y=mid[me][1];}else{x=y=-9;}
+      for(int k=0;k<26;k++){if(k==me){o[i][k]=0;continue;}float v=5.5f;if(mid[k]!=null){float dx=x-mid[k][0],dy=y-mid[k][1];v=Math.min(5.5f,.55f+2.2f*(dx*dx+dy*dy));}if(ok&&learn!=null)v=Math.max(.5f,v-learn.eager(me,k));o[i][k]=v;}}return o;}
+  /** Edit distance weighted by the touches: swapped, missed, doubled and extra letters each have their own price. */
+  private static float dist(String t,String s,float[][] sub,float[] p2,float[] p,float[] q,float cut){int n=t.length(),m=s.length();for(int j=0;j<=m;j++)p[j]=j==0?0:p[j-1]+miss(s,j-1);
+    for(int i=1;i<=n;i++){char a=t.charAt(i-1);q[0]=p[0]+3.4f;float low=q[0];for(int j=1;j<=m;j++){char b=s.charAt(j-1);float v=p[j-1]+(a==b?0:b>='a'&&b<='z'?sub[i-1][b-'a']+(i==1?.8f:0):6);
+        v=Math.min(v,p[j]+(i>1&&t.charAt(i-2)==a?1.9f:i>1&&a>='a'&&a<='z'&&t.charAt(i-2)>='a'&&t.charAt(i-2)<='z'&&sub[i-1][t.charAt(i-2)-'a']<2.4f?2.6f:3.4f));v=Math.min(v,q[j-1]+miss(s,j-1));
+        if(i>1&&j>1&&a==s.charAt(j-2)&&b==t.charAt(i-2)&&a!=b)v=Math.min(v,p2[j-2]+2.3f);q[j]=v;if(v<low)low=v;}
+      if(low>=cut)return 99;float[] z=p2;p2=p;p=q;q=z;}return p[m];}
+  private static float miss(String s,int j){char c=s.charAt(j);return c=='\''?1:j>0&&s.charAt(j-1)==c?1.8f:3f;}
+
+  static String cased(String w,String x){if(w.length()>1&&w.equals(w.toUpperCase(Locale.ENGLISH)))return x.toUpperCase(Locale.ENGLISH);
     if(x.equals("i")||x.startsWith("i'")||Character.isUpperCase(w.charAt(0)))return Character.toUpperCase(x.charAt(0))+x.substring(1);return x;}
-  /** One letter replaced by its neighbour on the pad, the commonest real typo. */
-  static boolean slip(String a,String b){if(a.length()!=b.length())return false;int n=0;boolean ok=false;for(int i=0;i<a.length();i++)if(a.charAt(i)!=b.charAt(i)){n++;float[] p=at(a.charAt(i)),q=at(b.charAt(i));ok=p!=null&&q!=null&&Math.hypot(p[0]-q[0],p[1]-q[1])<1.2;}return n==1&&ok;}
-  private static float[] at(char c){String[] r=Engine.PAGES[0];for(int i=0;i<3;i++){int k=r[i].indexOf(c);if(k>=0)return new float[]{k+(i==0?0:i==1?.5f:1.5f),i};}return null;}
-  static boolean near(String a,String b){int n=a.length(),m=b.length();if(Math.abs(n-m)>1||a.equals(b))return false;int i=0;while(i<n&&i<m&&a.charAt(i)==b.charAt(i))i++;
-    if(n==m){if(a.substring(i+1).equals(b.substring(i+1)))return true;return i+1<n&&a.charAt(i)==b.charAt(i+1)&&a.charAt(i+1)==b.charAt(i)&&a.substring(i+2).equals(b.substring(i+2));}
-    return n<m?a.substring(i).equals(b.substring(i+1)):a.substring(i+1).equals(b.substring(i));}
 }

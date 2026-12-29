@@ -7,6 +7,10 @@ The word list and letter frequencies are derived from [wordfreq](https://github.
 - `prototype-src/lang.json`
 - the word and letter tables embedded in `index.html`
 
-Changes made: `prototype-src/lang.py` filtered the English list to about 9,000 words and calculated letter and letter-pair frequencies from it.
+Changes made: `prototype-src/lang.py` filtered the English list to about 9,000 words for the prototype and calculated letter and letter-pair frequencies from it. `prototype-src/words.py` made `words.txt`: about 49,000 words, checked against the SCOWL-based British and American Hunspell dictionaries, with rounded frequencies.
 
 wordfreq includes data from [Google Books Ngrams](http://books.google.com/ngrams), the [Leeds Internet Corpus](http://corpus.leeds.ac.uk/list.html), [Wikipedia](http://www.wikipedia.org), [ParaCrawl](https://paracrawl.eu) and other sources listed in its README.
+
+# Icons
+
+`back.xml`, `clip.xml`, `close.xml`, `delete.xml`, `pin.xml`, `resize.xml` and `search.xml` in `android/keyboard/res/drawable` are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They were converted to Android vector drawables.

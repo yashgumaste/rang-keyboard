@@ -12,7 +12,7 @@ final class SizeView extends View {
   @Override public boolean onTouchEvent(MotionEvent e){float x=e.getX(),y=e.getY();Conf c=kv.cf;switch(e.getActionMasked()){
       case MotionEvent.ACTION_DOWN:mode=0;x0=e.getRawX();y0=e.getRawY();r0=Math.round(kv.rowPx()/d);w0=c.width;for(int i=0;i<4;i++)if(b[i]!=null&&b[i].contains(x,y)){if(i==3)out.done();else out.size(c.row,i==1?100:Math.min(c.width,82),i,true);return true;}
         if(y<34*d)mode=1;else if(Math.abs(x-kv.ox)<40*d)mode=2;else if(Math.abs(x-kv.ox-kv.pw)<40*d)mode=3;return true;
-      case MotionEvent.ACTION_MOVE:case MotionEvent.ACTION_UP:if(mode==0)return true;boolean s=e.getActionMasked()==MotionEvent.ACTION_UP;if(mode==1)out.size(Math.max(42,Math.min(74,Math.round(r0+(y0-e.getRawY())/d/4))),c.width,c.dock,s);
+      case MotionEvent.ACTION_MOVE:case MotionEvent.ACTION_UP:if(mode==0)return true;boolean s=e.getActionMasked()==MotionEvent.ACTION_UP;if(mode==1)out.size(Math.max(42,Math.min(74,Math.round(r0+(y0-e.getRawY())/d/kv.rows()))),c.width,c.dock,s);
         else{float dx=(e.getRawX()-x0)/getWidth()*100*(mode==2?-1:1)*(c.dock==1?2:1);out.size(c.row,Math.max(68,Math.min(100,Math.round(w0+dx))),c.dock,s);}}
     return true;}
 }
