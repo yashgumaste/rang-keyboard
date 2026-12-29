@@ -1,0 +1,131 @@
+{
+ "releases": [
+  {
+   "version": "3.0",
+   "date": "2026-12-29",
+   "items": [
+    {
+     "icon": "palette",
+     "title": "A new look",
+     "sub": "Material 3 Expressive, light and dark",
+     "text": "Rang's own screens are rebuilt with bigger shapes, bolder titles and springy buttons. Pick light, dark or the same as your device under App look, and one of 8 accent colours. On Android 12 or later the accent can also follow your wallpaper. The keyboard still takes its colours from the app you type in.",
+     "where": "theme"
+    },
+    {
+     "icon": "system_update",
+     "title": "Updates inside Rang",
+     "sub": "No more looking for the APK",
+     "text": "Rang asks GitHub once a day if there is a new version, shows what's in it, then downloads and installs it here. Android asks you before anything is installed. This is why Rang now has the internet permission. It is used only to get updates, and nothing you type is ever sent. You can switch the daily check off.",
+     "where": "updates"
+    },
+    {
+     "icon": "celebration",
+     "title": "What's new cards",
+     "sub": "A card for every change",
+     "text": "After an update you see what changed, one card for each thing. Tap a card to read more. Older versions are listed under Updates."
+    },
+    {
+     "icon": "checklist",
+     "title": "Setup in steps 1, 2, 3",
+     "sub": "See where you are and what's left",
+     "text": "Setup now shows three numbered steps, and only the next one is open. Step 2 waits until Rang is turned on, so the keyboard list always has Rang in it. Step 3 explains how to get past Android's \"restricted setting\" message."
+    },
+    {
+     "icon": "gesture",
+     "title": "Swipe typing",
+     "sub": "Slide from letter to letter",
+     "text": "Slide your finger across the letters of a word and lift it to write the word. Other guesses appear above the keys, and one backspace removes the whole word. It works in English letters, and not in password, email or web address boxes.",
+     "where": "typing"
+    },
+    {
+     "icon": "mic",
+     "title": "Voice typing",
+     "sub": "With a live waveform",
+     "text": "Tap the microphone above the keys and speak. A waveform shows it is listening. The square keeps the text and the X removes it. Your phone's speech service, usually Google's, does the listening and may use the internet. A setting asks it to stay offline.",
+     "where": "typing"
+    },
+    {
+     "icon": "translate",
+     "title": "Devanagari letters",
+     "sub": "For Marathi and Hindi",
+     "text": "Turn it on under Layout, then use the अ key to switch. Tap shift or hold a key for its second letter. The letters are in the InScript order. There is no autocorrect or swiping in Devanagari.",
+     "where": "layout"
+    },
+    {
+     "icon": "shortcut",
+     "title": "Text shortcuts",
+     "sub": "Short forms that grow",
+     "text": "Save a short form such as addr with your full address. Type it, press space, and the full text appears. One backspace brings the short form back.",
+     "where": "cuts"
+    },
+    {
+     "icon": "calculate",
+     "title": "Sums as you type",
+     "sub": "450*3 gives 1350",
+     "text": "Type a sum in any text box and tap the answer that appears above the keys.",
+     "where": "typing"
+    },
+    {
+     "icon": "local_fire_department",
+     "title": "Letter heatmap",
+     "sub": "See which letters you use most",
+     "text": "Rang counts how often you type each letter and colours the keys by it. Only the totals are kept, on this phone.",
+     "where": "heat"
+    }
+   ]
+  },
+  {
+   "version": "2.0",
+   "date": "2026-12-29",
+   "items": [
+    {
+     "icon": "spellcheck",
+     "title": "Autocorrect",
+     "sub": "One backspace undoes it",
+     "text": "Rang fixes a word when you press space, and knows common Hinglish and Marathi words written in English letters.",
+     "where": "typing"
+    },
+    {
+     "icon": "touch_app",
+     "title": "Keys that learn your touch",
+     "sub": "And your own words",
+     "text": "Each key's touch zone moves to where you really press. Words you use often are remembered. All of it stays on this phone.",
+     "where": "typing"
+    },
+    {
+     "icon": "content_paste",
+     "title": "A better clipboard",
+     "sub": "Pictures, screenshots and search",
+     "text": "The clipboard keeps copied pictures and can offer new screenshots. It picks out codes, phone numbers, links, emails and UPI IDs.",
+     "where": "clipboard"
+    },
+    {
+     "icon": "colorize",
+     "title": "Colour reading built in",
+     "sub": "No second app needed",
+     "text": "Reading an app's exact colours is part of Rang now. You can remove the old Rang Colour Reader app.",
+     "where": "colours"
+    },
+    {
+     "icon": "dialpad",
+     "title": "Number row and number pad",
+     "sub": "Plus a shape for each app",
+     "text": "Digits sit above the letters, number boxes get their own pad, and each app can have its own key shape.",
+     "where": "layout"
+    }
+   ]
+  },
+  {
+   "version": "1.0",
+   "date": "2026-12-29",
+   "items": [
+    {
+     "icon": "keyboard",
+     "title": "The first Rang",
+     "sub": "A keyboard in each app's colours",
+     "text": "The keyboard takes the colours of the app you are typing in, gives common letters bigger touch zones, and has four key shapes, a clipboard and a size you can drag."
+    }
+   ]
+  }
+ ]
+}

@@ -42,6 +42,7 @@ jobs:
             echo "::error::$V is a test version. Set versionName to a plain number first."; exit 1; fi
           if [ "$PUBLISH" = true ] && gh release view "v$V" > /dev/null 2>&1; then
             echo "::error::Version $V is already released. Raise versionCode and versionName first."; exit 1; fi
+          python3 android/tools/notes.py "${V%%-*}" > /dev/null
 
       - uses: actions/setup-java@v5
         with:
@@ -86,12 +87,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cat > notes.md <<'N'
-          - **Rang-Keyboard.apk**: the keyboard. Needs Android 8.0 or later.
-
-          New in 2.1: swipe typing, Devanagari, voice typing, text shortcuts, sums and a letter heatmap.
-
-          Colour reading is part of the keyboard since version 2. If you are updating from version 1, turn on "Rang colour reading" in Accessibility and uninstall the old Rang Colour Reader app.
-          N
+          python3 android/tools/notes.py "$VERSION" > notes.md
           gh release create "v$VERSION" Rang-Keyboard.apk \
             --target "$GITHUB_SHA" --title "Rang Keyboard $VERSION" --notes-file notes.md

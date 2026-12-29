@@ -15,3 +15,9 @@ wordfreq includes data from [Google Books Ngrams](http://books.google.com/ngrams
 # Icons
 
 `back.xml`, `clip.xml`, `close.xml`, `delete.xml`, `mic.xml`, `pin.xml`, `resize.xml` and `search.xml` in `android/keyboard/res/drawable` are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They were converted to Android vector drawables.
+
+`android/keyboard/assets/fonts/icons.ttf` is a small part of Material Symbols Rounded, under the same licence.
+
+# Fonts
+
+`title.ttf`, `bold.ttf` and `text.ttf` in `android/keyboard/assets/fonts` are made from [Roboto Flex](https://github.com/googlefonts/roboto-flex), under the [SIL Open Font License 1.1](https://openfontlicense.org). `android/tools/fonts.py` cut them down to Latin letters and three fixed styles.

@@ -9,7 +9,7 @@ final class Conf {
     NUM("num",true),DEVA("deva",false),EMOJI("emoji",true),SIZE("sizeBtn",true),HOLD("hold",true),
     SWIPE("swipe",true),TRAIL("trail",true),SUGGEST("suggest",true),AUTO("auto",true),TOUCH("touch",true),OWN("own",true),INDIAN("indian",true),CAPS("caps",true),DOT("dot",true),CUTS("cuts",true),SUMS("sums",true),HEAT("heat",true),VOICE("voice",true),LOCAL("local",false),
     CLIP("clip",true),PICS("pics",true),SHOTS("shots",false),PICKS("picks",true),
-    READ("read",true),WARN("warn",true),SEND("send",true),RIPPLE("ripple",true),POPS("pops",true),BUZZ("buzz",true),ZONES("zones",false);
+    READ("read",true),WARN("warn",true),SEND("send",true),RIPPLE("ripple",true),POPS("pops",true),BUZZ("buzz",true),ZONES("zones",false),UPDATES("updates",true);
     final String key;final boolean def;Sw(String k,boolean d){key=k;def=d;}
     boolean on(SharedPreferences p){return p.getBoolean(key,def);}
   }

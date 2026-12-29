@@ -12,7 +12,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
 
   /* ---- start and stop ---- */
   final ClipboardManager.OnPrimaryClipChangedListener cl=this::copied;
-  @Override public void onCreate(){super.onCreate();d=getResources().getDisplayMetrics().density;sp=Conf.sp(this);cf=new Conf(sp);sp.registerOnSharedPreferenceChangeListener(this);learn=Learn.get(this);lang.learn=learn;words();
+  @Override public void onCreate(){super.onCreate();d=getResources().getDisplayMetrics().density;sp=Conf.sp(this);cf=new Conf(sp);sp.registerOnSharedPreferenceChangeListener(this);learn=Learn.get(this);lang.learn=learn;words();Updater.plan(this);
     new Thread(()->{try{lang.load(getAssets().open("words.txt"),getAssets().open("indian.txt"),getAssets().open("next.txt"));}catch(java.io.IOException e){}},"words").start();
     clips=new Clips(this,sp);cm=getSystemService(ClipboardManager.class);cm.addPrimaryClipChangedListener(cl);shots=new Shots(this,sp,(u,type)->{if(!pass)clips.add(getContentResolver(),u,type,"Screenshot",this::pictured);});}
   @Override public void onDestroy(){hush();h.removeCallbacksAndMessages(null);learn.save();if(anim!=null)anim.cancel();shots.set(false);sp.unregisterOnSharedPreferenceChangeListener(this);cm.removePrimaryClipChangedListener(cl);super.onDestroy();}
@@ -196,12 +196,14 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
     String b=quiet?"":before(40),w=tail(b);boolean clip=fresh!=null&&SystemClock.uptimeMillis()-freshAt<60000&&clips.all.contains(fresh);
     if(open==CLIPS)return;if(w.isEmpty()&&sum())return;if(!pass&&w.isEmpty()&&clip){offer(fresh);return;}
     String c=cut(b),typed=Cuts.last(b);if(c!=null){word(typed,false,()->{noCut=Cuts.key(typed);suggest();});word(c.replace('\n',' '),true,()->{InputConnection ic=getCurrentInputConnection();if(ic!=null&&Cuts.last(before(40)).equals(typed))grow(ic,typed,c," ");});return;}
-    if(w.isEmpty()){if(off&&cf.on(Sw.WARN)&&cf.on(Sw.READ)&&Reader.me==null&&!pass&&!sp.getBoolean("hushed",false))notice(Reader.enabled(this)?"Colour reading has stopped":"Colour reading is off","Turn on",()->go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),()->{sp.edit().putBoolean("hushed",true).apply();suggest();});return;}
+    if(w.isEmpty()){if(off&&cf.on(Sw.WARN)&&cf.on(Sw.READ)&&Reader.me==null&&!pass&&!sp.getBoolean("hushed",false))notice(Reader.enabled(this)?"Colour reading has stopped":"Colour reading is off","Turn on",()->go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),()->{sp.edit().putBoolean("hushed",true).apply();suggest();});else if(!pass&&!pkg.equals(getPackageName()))news();return;}
     if(swiped()){for(String s:also.subList(0,Math.min(3,also.size())))word(s,s.equals(gl),()->swap(s));return;}
     if(!cf.on(Sw.SUGGEST))return;Lang.Found f=lang.look(w,synced(w),mayFix(b,w));
     for(String s:f.show)word(s,s.equals(f.fix),()->choose(s));}
   /** One word on the strip. on: this is the one that will be used. */
   private void word(String s,boolean on,Runnable r){TextView t=tv(s,16,on?Palette.read(pal.card(),pal.ac):pal.ink);if(on)t.setBackground(new InsetDrawable(round(pal.card(),dp(14)),dp(3),dp(5),dp(3),dp(5)));t.setSingleLine();t.setEllipsize(TextUtils.TruncateAt.END);t.setGravity(Gravity.CENTER);t.setPadding(dp(6),0,dp(6),0);t.setOnClickListener(v->r.run());sug.addView(t,new LinearLayout.LayoutParams(0,-1,1));}
+  /** Says once that a new version is ready, or that Rang was just updated. */
+  private void news(){String[] n=Updater.hint(this);if(n==null)return;Runnable hide=()->Look.sp(this).edit().putString("hid",n[3]).apply();notice(n[0],n[1],()->{hide.run();go(new Intent(this,MainActivity.class).putExtra("page",n[2]));},()->{hide.run();suggest();});}
   private void choose(String s){InputConnection ic=getCurrentInputConnection();if(ic==null)return;String w=word();List<Lang.Tap> t=synced(w);ic.beginBatchEdit();ic.deleteSurroundingText(w.length(),0);ic.commitText(s+" ",1);ic.endBatchEdit();last=null;spaced=true;
     if(s.equals(w)){boolean odd=!lang.knows(w.toLowerCase(Locale.ENGLISH));kept.add(w.toLowerCase(Locale.ENGLISH));done(w,t,odd?Learn.KNOWN:1);}else if(t!=null&&(s.length()==w.length()||s.toLowerCase(Locale.ENGLISH).startsWith(w.toLowerCase(Locale.ENGLISH))))touches(t,s.substring(0,w.length()));forget();}
   /** Offers what was just copied. */

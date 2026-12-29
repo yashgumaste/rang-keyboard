@@ -1,7 +1,7 @@
 package com.rang.keyboard;
 import android.Manifest;import android.content.*;import android.content.pm.PackageManager;import android.os.*;import android.speech.*;
 import java.util.*;
-/** Listens through the phone's own speech service, such as Google's. Rang has no internet access, but that service may use it. */
+/** Listens through the phone's own speech service, such as Google's. Rang sends the speech nowhere itself, but that service may use the internet. */
 final class Voice implements RecognitionListener {
   interface Out{/** What has been heard so far in this stretch. sure: it won't change any more. */void heard(String s,boolean sure);void level(float v);/** Listening is over. why is a message for the user, or null. */void over(String why);}
   static boolean possible(Context c){return SpeechRecognizer.isRecognitionAvailable(c);}
