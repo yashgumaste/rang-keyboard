@@ -15,3 +15,7 @@ wordfreq includes data from [Google Books Ngrams](http://books.google.com/ngrams
 # Icons
 
 `back.xml`, `clip.xml`, `close.xml`, `delete.xml`, `mic.xml`, `pin.xml`, `resize.xml` and `search.xml` in `android/keyboard/res/drawable` are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They were converted to Android vector drawables.
+
+# Emoji list
+
+`android/keyboard/assets/emoji.txt` was made by `prototype-src/emoji.py` from [unicode-emoji-json](https://github.com/muan/unicode-emoji-json) by Mu-An Chiou, under the [MIT licence](https://github.com/muan/unicode-emoji-json/blob/main/LICENSE). It holds only the emoji characters in their Unicode order. The pictures come from the phone's own font.

@@ -4,10 +4,10 @@ import com.rang.keyboard.Conf.Sw;
 import java.util.*;
 final class KeyView extends View {
   /** x and y say where a letter was touched, in key widths and row heights from the top left letter's corner. */
-  interface Out{void key(String k,float x,float y);void repeatBack();void digit(String d);void cursor(int n);void pick();void settings();int[] next();float[][] touch();boolean swipes();/** A swipe across letters, in key widths and row heights. tall is a row in key widths. */void glide(float[] x,float[] y,int n,float tall);}
+  interface Out{void key(String k,float x,float y);void repeatBack();void digit(String d);void cursor(int n);void pick();void settings();int[] next();float[][] touch();/** The letter keys have new places. */void laid();boolean swipes();/** A swipe across letters, in key widths and row heights. tall is a row in key widths. */void glide(float[] x,float[] y,int n,float tall);}
   static final int LETTERS=0,SYMBOLS=1,MORE=2,PAD=3;
   private static final class K{String k;Path p;float x,y,f;RectF hit;}
-  private static final class T{String k;float x0,y0,x,y;boolean done,glide,may;}
+  private static final class T{String k;float x0,y0,x,y;boolean done,glide,may;/** What holding the key typed. */String held;}
   private static final class Wave{K k;float x,y;long at;}
   final Out out;final float d;Conf cf;Palette pal;int page,shift;String enter=Icon.ENTER;
   /** Only the bottom row, with ABC where the emoji key was, while a panel covers the rest. */
@@ -19,7 +19,8 @@ final class KeyView extends View {
   private static final float NUM=.8f;
 
   KeyView(Context c,Conf cf,Palette p,Out o){super(c);this.cf=cf;pal=p;out=o;d=getResources().getDisplayMetrics().density;line.setStyle(Paint.Style.STROKE);tx.setTextAlign(Paint.Align.CENTER);tx.setTypeface(Typeface.create("sans-serif-medium",0));}
-  float rows(){return cf.on(Sw.NUM)?4+NUM:4;}
+  /** The row of most used emojis. */String[] emos=new String[0];
+  float rows(){return 4+(cf.on(Sw.NUM)?NUM:0)+(cf.on(Sw.EMOROW)?NUM:0);}
   float rowPx(){return Math.min(cf.row*d,getResources().getDisplayMetrics().heightPixels*.52f/rows());}
   int barPx(){return Math.round(rowPx()+4*d);}
   @Override protected void onMeasure(int w,int hh){setMeasuredDimension(MeasureSpec.getSize(w),Math.round(rowPx()*rows()+8*d));}
@@ -27,9 +28,9 @@ final class KeyView extends View {
 
   private String[] letters(){return deva&&(page==LETTERS||page==PAD)?Engine.DEVA:(cf.on(Sw.NUM)?Engine.WITH_ROW:Engine.PAGES)[page==PAD?0:page];}
   void build(){int W=getWidth();if(W==0)return;rh=rowPx();pw=W*cf.width/100f;ox=cf.dock==0?0:cf.dock==2?W-pw:(W-pw)/2;keys.clear();waves.clear();float u=pw/10;
-    ly=cf.on(Sw.NUM)?rh*NUM+2*d:0;by=ly+rh*3+2*d;
-    if(page==PAD&&!bar)pad();else{if(!bar){if(ly>0)for(int i=0;i<10;i++)rect(""+"1234567890".charAt(i),i*u,0,(i+1)*u,ly,.15f);letterKeys();}bottom();}
-    relive();}
+    float nh=rh*NUM+2*d,eh=cf.on(Sw.EMOROW)?nh:0;ly=eh+(cf.on(Sw.NUM)?nh:0);by=ly+rh*3+2*d;
+    if(page==PAD&&!bar)pad();else{if(!bar){if(eh>0)for(int i=0;i<emos.length;i++)rect("emo"+i,i*u,0,(i+1)*u,eh,0);if(ly>eh)for(int i=0;i<10;i++)rect(""+"1234567890".charAt(i),i*u,eh,(i+1)*u,ly,.15f);letterKeys();}bottom();}
+    relive();if(page==LETTERS&&!deva&&base!=null)out.laid();}
   private void letterKeys(){boolean vary=cf.vary();float H=rh*3;Engine.Pad z=Engine.pad(pw,H,letters(),cf.z,vary,null,null),ev=cf.shape==1?Engine.pad(pw,H,letters(),0,false,null,null):null;base=z;
     for(int i=0;i<z.s.size();i++){Engine.Site s=z.s.get(i);boolean fn=s.k.equals("shift")||s.k.equals("back");K k=new K();k.k=s.k;k.x=s.x;k.y=s.y+ly;k.f=!Engine.sized(s.k)?.3f:Engine.norm(s.k);
       if(cf.shape==0)k.p=Engine.soft(Engine.cell(z,s,2.6f*d,1.32f),13*d);else if(cf.shape==1)k.p=Engine.soft(Engine.cell(ev,ev.s.get(i),2.4f*d,1.16f),4*d);
@@ -55,15 +56,18 @@ final class KeyView extends View {
   float[][] middles(){float[][] o=new float[26][];if(base!=null&&page==LETTERS)for(Engine.Site s:base.s){int l=Engine.li(s.k);if(l>=0)o[l]=new float[]{s.x/(pw/10),s.y/rh};}return o;}
 
   private boolean fn(String k){switch(k){case"shift":case"back":case"page":case"emoji":case"abc":case"pad":case"sym":case"lang":return true;case",":case".":return page==LETTERS;}return false;}
-  String label(String k){if(deva&&page==LETTERS&&!bar){if(shift>0){int n="1234567890".indexOf(k);return n>=0&&k.length()==1?""+"१२३४५६७८९०".charAt(n):k.equals(".")?"।":Engine.up(k);}return joins?k:Engine.full(k);}return shift>0&&page==LETTERS&&k.length()==1?k.toUpperCase(Locale.ENGLISH):k;}
+  String label(String k){if(k.startsWith("emo")&&k.length()==4)return emos[k.charAt(3)-'0'];if(deva&&page==LETTERS&&!bar){if(shift>0){int n="1234567890".indexOf(k);return n>=0&&k.length()==1?""+"१२३४५६७८९०".charAt(n):k.equals(".")?"।":Engine.up(k);}return joins?k:Engine.full(k);}return shift>0&&page==LETTERS&&k.length()==1?k.toUpperCase(Locale.ENGLISH):k;}
+  /** What holding a key types, or null. */
+  private String second(String k){if(page!=LETTERS||bar||k.length()!=1)return null;if(deva)return shift==0&&(Engine.di(k)>=0||k.equals("."))?k.equals(".")?"।":Engine.up(k):null;
+    int q="qwertyuiop".indexOf(k);return q>=0&&!cf.on(Sw.NUM)&&cf.on(Sw.HOLD)?""+"1234567890".charAt(q):cf.on(Sw.SYMS)?Engine.sign(k):null;}
   private void text(Canvas c,String s,float x,float y,float size,int col){tx.setTextSize(size);tx.setColor(col);c.drawText(s,x,y-(tx.ascent()+tx.descent())/2,tx);}
 
   @Override protected void onDraw(Canvas c){if(live==null)return;c.save();c.translate(ox,0);float fs=Math.min(25*d,Math.min(pw/10*.6f,rh*.46f));long now=SystemClock.uptimeMillis();
     for(K k:keys){boolean up=k.k.equals("shift")&&shift>0&&page==LETTERS,en=k.k.equals("enter");int col=en?pal.send:up?pal.ac:fn(k.k)?pal.fn:pal.key(k.f);boolean dn=false;for(T t:ts.values())if(t.k.equals(k.k))dn=true;if(dn)col=Palette.mix(col,pal.ink,cf.on(Sw.RIPPLE)?.1f:.22f);
-      fill.setColor(col);c.drawPath(k.p,fill);if(pal.st==Palette.LINE&&!up&&!en){line.setColor(pal.edge);line.setStrokeWidth((1.2f+1.1f*k.f)*d);line.setPathEffect(null);c.drawPath(k.p,line);}
+      fill.setColor(col);c.drawPath(k.p,fill);boolean soft=pal.st==Palette.EDGED;if(soft||pal.st==Palette.LINE&&!up&&!en){line.setColor(pal.edge);line.setStrokeWidth(soft?1.2f*d:(1.2f+1.1f*k.f)*d);line.setPathEffect(null);c.drawPath(k.p,line);}
       wave(c,k,now);face(c,k,Palette.read(col,pal.ac),col,fs);}
     if(cf.on(Sw.ZONES)&&!bar&&page!=PAD)zones(c);
-    if(cf.on(Sw.POPS))for(T t:ts.values())if(t.k.length()==1&&!t.done&&page!=PAD)for(K k:keys)if(k.k.equals(t.k)){pop(c,k);break;}
+    if(cf.on(Sw.POPS))for(T t:ts.values())if(t.k.length()==1&&(!t.done||t.held!=null)&&page!=PAD)for(K k:keys)if(k.k.equals(t.k)){pop(c,k,t.held!=null?t.held:label(k.k));break;}
     for(T t:ts.values())if(t.glide&&cf.on(Sw.TRAIL)){trail(c,now);postInvalidateOnAnimation();}
     c.restore();if(!waves.isEmpty())postInvalidateOnAnimation();}
   private void face(Canvas c,K k,int t,int col,float fs){float is=24*d;switch(k.k){
@@ -74,7 +78,8 @@ final class KeyView extends View {
       case"page":text(c,page==LETTERS||bar?"?123":deva?"कखग":"ABC",k.x,k.y,14.5f*d,t);break;
       case"space":if(page==PAD&&!bar)Icon.draw(c,Icon.SPACE,k.x,k.y,is,t,false);else text(c,"rang",k.x,k.y,14*d,Palette.mix(t,col,.3f));break;
       case",":if(page==LETTERS){Icon.gear(c,k.x,k.y-11*d,11*d,Palette.mix(t,col,.25f),col);text(c,",",k.x,k.y+4*d,fs,t);break;}
-      default:boolean v=cf.vary()&&Engine.sized(k.k),small=page!=PAD&&k.hit!=null&&k.hit.top==0;text(c,label(k.k),k.x,k.y,page==PAD&&Character.isDigit(k.k.charAt(0))?fs*1.05f:small?fs*.82f:page==PAD?fs*.85f:fs*(v?.86f+.2f*k.f:1),t);}}
+      default:boolean v=cf.vary()&&Engine.sized(k.k),small=page!=PAD&&k.hit!=null&&k.hit.bottom<=ly;if(k.k.startsWith("emo")&&k.k.length()==4){text(c,emos[k.k.charAt(3)-'0'],k.x,k.y,Math.min(21*d,rh*NUM*.5f),0xff000000);break;}String s=small?null:second(k.k);if(s!=null&&s.equals(label(k.k)))s=null;if(s!=null){float sc=Math.max(.75f,Math.min(1,rh/(50*d)));RectF b=new RectF();k.p.computeBounds(b,true);text(c,s,Math.min(k.x+rh*.18f,b.right-8f*d*sc),b.top+12f*d*sc,(deva?12:10.5f)*d*sc,Palette.mix(t,col,.3f));}
+        boolean dv=deva&&page==LETTERS&&v;text(c,label(k.k),k.x,k.y+(dv?3.5f*d:0),dv?fs*(.76f+.14f*k.f):page==PAD&&Character.isDigit(k.k.charAt(0))?fs*1.05f:small?fs*.82f:page==PAD?fs*.85f:fs*(v?.86f+.2f*k.f:1),t);}}
   /** A press spreads out from the finger and fades. */
   private void wave(Canvas c,K k,long now){for(Iterator<Wave> i=waves.iterator();i.hasNext();){Wave w=i.next();if(w.k!=k)continue;float t=(now-w.at)/380f;if(t>=1){i.remove();continue;}RectF b=new RectF();k.p.computeBounds(b,true);float far=(float)Math.hypot(Math.max(w.x-b.left,b.right-w.x),Math.max(w.y-b.top,b.bottom-w.y)),g=1-(1-t)*(1-t);
       c.save();c.clipPath(k.p);fill.setColor(pal.ink);fill.setAlpha(Math.round(70*(1-t)));c.drawCircle(w.x,w.y,far*(.2f+.8f*g),fill);fill.setAlpha(255);c.restore();}}
@@ -86,8 +91,8 @@ final class KeyView extends View {
   private void glided(){float[] x=new float[gn],y=new float[gn];for(int i=0;i<gn;i++){x[i]=(gx[i]-ox)/(pw/10);y[i]=(gy[i]-ly)/rh;}out.glide(x,y,gn,rh/(pw/10));}
   private void zones(Canvas c){c.save();c.translate(0,ly);line.setColor(pal.ink);line.setStrokeWidth(1.2f*d);line.setPathEffect(new DashPathEffect(new float[]{4*d,3*d},0));int[] n=page==LETTERS?out.next():null;
     for(Engine.Site s:live.s){List<float[]> q=Engine.cell(live,s,.4f*d,9);if(q.size()<3)continue;Path p=Engine.soft(q,d);int l=Engine.li(s.k);if(n!=null&&l>=0){fill.setColor(pal.ac);fill.setAlpha(10+n[l]*14);c.drawPath(p,fill);fill.setAlpha(255);}c.drawPath(p,line);}c.restore();}
-  private void pop(Canvas c,K k){float x=Math.max(26*d,Math.min(pw-26*d,k.x)),b=Math.max(k.y-22*d,12*d),tp=Math.max(b-64*d,-40*d);fill.setColor(pal.ac);
-    c.drawPath(Engine.soft(Arrays.asList(new float[]{x-24*d,tp},new float[]{x+24*d,tp},new float[]{x+24*d,b-12*d},new float[]{x,b},new float[]{x-24*d,b-12*d}),14*d),fill);text(c,label(k.k),x,(tp+b-10*d)/2,29*d,pal.on);}
+  private void pop(Canvas c,K k,String s){float x=Math.max(26*d,Math.min(pw-26*d,k.x)),b=Math.max(k.y-22*d,12*d),tp=Math.max(b-64*d,-40*d);fill.setColor(pal.ac);
+    c.drawPath(Engine.soft(Arrays.asList(new float[]{x-24*d,tp},new float[]{x+24*d,tp},new float[]{x+24*d,b-12*d},new float[]{x,b},new float[]{x-24*d,b-12*d}),14*d),fill);text(c,s,x,(tp+b-10*d)/2,29*d,pal.on);}
 
   private String find(float x,float y){x=Math.max(0,Math.min(pw-1,x-ox));y=Math.max(0,Math.min(getHeight()-1,y));if(!bar&&page!=PAD&&y>=ly&&y<by)return Engine.hit(live,x,Math.min(rh*3-1,y-ly)).k;
     K b=null;float m=Float.MAX_VALUE;for(K k:keys){if(k.hit==null)continue;float dx=Math.max(0,Math.max(k.hit.left-x,x-k.hit.right)),dy=Math.max(0,Math.max(k.hit.top-y,y-k.hit.bottom)),q=dx*dx+dy*dy;if(q<m){m=q;b=k;}}return b==null?"space":b.k;}
@@ -105,14 +110,14 @@ final class KeyView extends View {
         if(t.k.equals("back")){t.done=true;out.key("back",0,0);h.postDelayed(rep,380);}
         else if(t.k.equals("space"))later(t,650,out::pick);
         else if(t.k.equals(",")&&page==LETTERS)later(t,450,()->{performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);out.settings();});
-        else if(deva&&page==LETTERS&&shift==0&&(Engine.di(t.k)>=0||t.k.equals(".")))later(t,380,()->{String was=t.k;shift=1;String s=label(was);shift=0;out.digit(s);performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);});
-        else{int q="qwertyuiop".indexOf(t.k);if(page==LETTERS&&!cf.on(Sw.NUM)&&cf.on(Sw.HOLD)&&t.k.length()==1&&q>=0)later(t,420,()->{out.digit(""+"1234567890".charAt(q));performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);});}
+        else{final String s=second(t.k);if(s!=null)later(t,400,()->{t.held=s;if(deva)out.digit(s);else out.key(s,0,0);performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);});}
         invalidate();break;}
       case MotionEvent.ACTION_MOVE:for(int j=0;j<e.getPointerCount();j++){T t=ts.get(e.getPointerId(j));if(t==null)continue;float x=e.getX(j),y=e.getY(j);
           if(t.k.equals("space")){if(page==PAD&&!bar)continue;int n=(int)((x-t.x)/(11*d));if(n!=0){stop();t.x+=n*11*d;t.done=true;out.cursor(n);}}
           else if(t.may){
             for(int q=0;q<e.getHistorySize();q++)trace(e.getHistoricalX(j,q),e.getHistoricalY(j,q),e.getHistoricalEventTime(q));trace(x,y,e.getEventTime());
             // Far enough to be on another letter, so this is a swipe and not a tap that slipped.
+            if(!t.done&&hold!=null&&Math.hypot(x-t.x0,y-t.y0)>pw/10*.3f)stop();
             if(!t.glide&&!t.done&&Math.hypot(x-t.x0,y-t.y0)>pw/10*.75f){stop();t.glide=t.done=true;}if(t.glide)invalidate();}
           else if(!t.done&&page!=PAD&&t.k.length()==1&&y>=ly&&y<by&&Math.abs(x-t.x)>14*d){String k=find(x,y);if(k.length()==1&&!k.equals(t.k)){stop();t.k=k;t.x=x;t.y=y;invalidate();}}}break;
       case MotionEvent.ACTION_UP:case MotionEvent.ACTION_POINTER_UP:end(id);break;

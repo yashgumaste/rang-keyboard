@@ -1,19 +1,19 @@
 package com.rang.keyboard;
-import android.animation.ValueAnimator;import android.content.*;import android.graphics.*;import android.graphics.drawable.*;import android.inputmethodservice.InputMethodService;import android.net.Uri;import android.os.*;import android.provider.Settings;import android.text.*;import android.view.*;import android.view.inputmethod.*;import android.widget.*;
+import android.animation.ValueAnimator;import android.content.*;import android.graphics.*;import android.graphics.drawable.*;import android.inputmethodservice.InputMethodService;import android.net.Uri;import android.os.*;import android.provider.Settings;import android.text.*;import android.util.DisplayMetrics;import android.view.*;import android.view.inputmethod.*;import android.widget.*;
 import android.content.ClipboardManager;import com.rang.keyboard.Conf.Sw;
 import java.util.*;
 public class RangIME extends InputMethodService implements KeyView.Out,SharedPreferences.OnSharedPreferenceChangeListener {
   private static final int KEYS=0,CLIPS=1,SIZE=3,EMOJI=4;
-  SharedPreferences sp;Conf cf;final Lang lang=new Lang();Learn learn;Clips clips;Shots shots;Palette pal=new Palette(0xfffafafa,0xff12805c,0);String pkg="";float d;
+  SharedPreferences sp;Conf cf;final Lang lang=new Lang();Emojis emojis;Learn learn;Clips clips;Shots shots;Palette pal=new Palette(0xfffafafa,0xff12805c,0);String pkg="";float d;
   /** pass: a password. quiet: nothing to suggest. plain: names, addresses and links, where words must stay as typed. secret: the app asked not to learn from this. */
   boolean pass,quiet,plain,secret;
-  LinearLayout root,strip,sug,hits;HorizontalScrollView hitRow;FrameLayout body;KeyView kv;SizeView sv;ScrollView panel;Icon bClip,bMic,bSize;int open;
+  LinearLayout root,strip,sug,hits;HorizontalScrollView hitRow;FrameLayout body;KeyView kv;SizeView sv;ScrollView panel;LinearLayout emo;GridView grid;Icon bClip,bMic,bSize;int open;
   ValueAnimator anim;final Handler h=new Handler(Looper.getMainLooper());ClipboardManager cm;Clips.Clip fresh;long freshAt;
 
   /* ---- start and stop ---- */
   final ClipboardManager.OnPrimaryClipChangedListener cl=this::copied;
-  @Override public void onCreate(){super.onCreate();d=getResources().getDisplayMetrics().density;sp=Conf.sp(this);cf=new Conf(sp);sp.registerOnSharedPreferenceChangeListener(this);learn=Learn.get(this);lang.learn=learn;words();
-    new Thread(()->{try{lang.load(getAssets().open("words.txt"),getAssets().open("indian.txt"),getAssets().open("next.txt"));}catch(java.io.IOException e){}},"words").start();
+  @Override public void onCreate(){super.onCreate();d=getResources().getDisplayMetrics().density;sp=Conf.sp(this);cf=new Conf(sp);sp.registerOnSharedPreferenceChangeListener(this);learn=Learn.get(this);lang.learn=learn;words();emojis=new Emojis(this);
+    new Thread(()->{try{lang.load(getAssets().open("words.txt"),getAssets().open("indian.txt"),getAssets().open("next.txt"));emojis.read(getAssets().open("emoji.txt"));h.post(()->{if(open==EMOJI)show(EMOJI);});}catch(java.io.IOException e){}},"words").start();
     clips=new Clips(this,sp);cm=getSystemService(ClipboardManager.class);cm.addPrimaryClipChangedListener(cl);shots=new Shots(this,sp,(u,type)->{if(!pass)clips.add(getContentResolver(),u,type,"Screenshot",this::pictured);});}
   @Override public void onDestroy(){hush();h.removeCallbacksAndMessages(null);learn.save();if(anim!=null)anim.cancel();shots.set(false);sp.unregisterOnSharedPreferenceChangeListener(this);cm.removePrimaryClipChangedListener(cl);super.onDestroy();}
   @Override public boolean onEvaluateFullscreenMode(){return false;}
@@ -22,25 +22,45 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
 
   @Override public View onCreateInputView(){
     root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setClipChildren(false);strip=new LinearLayout(this);strip.setGravity(Gravity.CENTER_VERTICAL);strip.setPadding(dp(4),0,dp(4),0);
-    bClip=icon(R.drawable.clip,"Clipboard",CLIPS);sug=new LinearLayout(this);sug.setGravity(Gravity.CENTER_VERTICAL);strip.addView(bClip,dp(44),dp(42));strip.addView(sug,new LinearLayout.LayoutParams(0,-1,1));bMic=icon(R.drawable.mic,"Voice typing",0);bMic.setOnClickListener(v->speak());strip.addView(bMic,dp(44),dp(42));bSize=icon(R.drawable.resize,"Resize",SIZE);strip.addView(bSize,dp(44),dp(42));
+    bClip=icon(R.drawable.clip,"Clipboard",CLIPS);sug=new LinearLayout(this);sug.setGravity(Gravity.CENTER_VERTICAL);strip.addView(bClip,dp(44),dp(42));strip.addView(sug,new LinearLayout.LayoutParams(0,-1,1));bMic=icon(R.drawable.mic,"Voice typing",0);bMic.setOnClickListener(v->speak());strip.addView(bMic,dp(44),dp(42));bSize=icon(R.drawable.resize,"Resize",SIZE);bSize.setOnClickListener(v->{if(floats)floating(false);else{query=null;show(open==SIZE?KEYS:SIZE);}});strip.addView(bSize,dp(44),dp(42));
     talk=new LinearLayout(this);talk.setGravity(Gravity.CENTER_VERTICAL);bDrop=new Icon(this,R.drawable.close,"Cancel voice typing");bDrop.setOnClickListener(v->cancelTalk());bStop=new Icon(this,R.drawable.stop,"Finish voice typing");bStop.setOnClickListener(v->voice.end());wave=new Wave(this);
     talk.addView(bDrop,dp(44),dp(42));LinearLayout.LayoutParams wl=new LinearLayout.LayoutParams(0,-1,1);wl.leftMargin=wl.rightMargin=dp(6);talk.addView(wave,wl);talk.addView(bStop,dp(44),dp(42));talk.setVisibility(View.GONE);strip.addView(talk,new LinearLayout.LayoutParams(-1,-1));
     root.addView(strip,new LinearLayout.LayoutParams(-1,dp(42)));
     hits=new LinearLayout(this);hits.setPadding(dp(8),0,dp(8),dp(6));hitRow=new HorizontalScrollView(this);hitRow.setHorizontalScrollBarEnabled(false);hitRow.addView(hits);hitRow.setVisibility(View.GONE);root.addView(hitRow,new LinearLayout.LayoutParams(-1,dp(62)));
-    kv=new KeyView(this,cf,pal,this);body=new FrameLayout(this){@Override protected void onMeasure(int w,int hh){kv.measure(w,0);((LayoutParams)panel.getLayoutParams()).bottomMargin=kv.barPx();super.onMeasure(w,MeasureSpec.makeMeasureSpec(kv.getMeasuredHeight(),MeasureSpec.EXACTLY));}};body.setClipChildren(false);body.addView(kv,new FrameLayout.LayoutParams(-1,-2));
+    kv=new KeyView(this,cf,pal,this);body=new FrameLayout(this){@Override protected void onMeasure(int w,int hh){kv.measure(w,0);((LayoutParams)panel.getLayoutParams()).bottomMargin=((LayoutParams)emo.getLayoutParams()).bottomMargin=kv.barPx();super.onMeasure(w,MeasureSpec.makeMeasureSpec(kv.getMeasuredHeight(),MeasureSpec.EXACTLY));}};body.setClipChildren(false);body.addView(kv,new FrameLayout.LayoutParams(-1,-2));
     panel=new ScrollView(this);panel.setOutlineProvider(ViewOutlineProvider.BOUNDS);panel.setClipToOutline(true);panel.setVisibility(View.GONE);body.addView(panel,new FrameLayout.LayoutParams(-1,-1));
-    sv=new SizeView(this,kv,new SizeView.Out(){public void size(int r,int w,int k,boolean s){if(s)sp.edit().putInt("row",r).putInt("width",w).putInt("dock",k).apply();else{Conf c=Conf.sized(sp,r,w,k);c.app(sp,pkg);cf=c;kv.cf=c;kv.requestLayout();kv.build();sv.invalidate();}}public void done(){show(KEYS);}});sv.setVisibility(View.GONE);body.addView(sv,new FrameLayout.LayoutParams(-1,-1));
-    root.addView(body,new LinearLayout.LayoutParams(-1,-2));buttons();tint();return root;}
+    emo=new LinearLayout(this);emo.setOrientation(LinearLayout.VERTICAL);emo.setVisibility(View.GONE);body.addView(emo,new FrameLayout.LayoutParams(-1,-1));
+    sv=new SizeView(this,kv,new SizeView.Out(){public void size(int r,int w,int k,boolean s){if(s)sp.edit().putInt("row",r).putInt("width",w).putInt("dock",k).apply();else{Conf c=Conf.sized(sp,r,w,k);c.app(sp,pkg);cf=c;kv.cf=c;kv.requestLayout();kv.build();sv.invalidate();}}public void done(){show(KEYS);}public void lift(){floating(true);}});sv.setVisibility(View.GONE);body.addView(sv,new FrameLayout.LayoutParams(-1,-1));
+    root.addView(body,new LinearLayout.LayoutParams(-1,-2));    grip=new View(this){final Paint q=new Paint(Paint.ANTI_ALIAS_FLAG);@Override protected void onDraw(Canvas c){float x=getWidth()/2f,y=getHeight()/2f-dp(2);q.setColor(Palette.mix(pal.bg,pal.ink,.55f));c.drawRoundRect(x-dp(26),y-dp(2.5f),x+dp(26),y+dp(2.5f),dp(3),dp(3),q);}};grip.setContentDescription("Move the keyboard");grip.setOnTouchListener(this::drag);root.addView(grip,new LinearLayout.LayoutParams(-1,dp(28)));
+    stage=new FrameLayout(this){@Override protected void onMeasure(int w,int hh){if(floats&&MeasureSpec.getMode(hh)!=MeasureSpec.UNSPECIFIED)hh=MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(hh),MeasureSpec.EXACTLY);super.onMeasure(w,hh);}
+      @Override protected void onLayout(boolean ch,int l,int t,int r,int b){super.onLayout(ch,l,t,r,b);if(floats)place();}};stage.setClipChildren(false);stage.addView(root);floats=cf.on(Sw.FLOAT)&&sp.getBoolean("floating",false);cf=conf();cf.app(sp,pkg);kv.cf=cf;settle();buttons();tint();return stage;}
+
+  /* ---- floating ---- */
+  private FrameLayout stage;private View grip;private boolean floats;private float gx,gy;
+  /** The settings, with a smaller keyboard while it floats. */
+  private Conf conf(){return floats?Conf.sized(sp,Math.round(sp.getInt("row",54)*.82f),100,1):new Conf(sp);}
+  private void floating(boolean on){floats=on;sp.edit().putBoolean("floating",on).apply();cf=conf();cf.app(sp,pkg);kv.cf=cf;settle();buttons();show(KEYS);kv.requestLayout();}
+  /** Sizes the keyboard for floating or for the bottom of the screen. */
+  private void settle(){DisplayMetrics m=getResources().getDisplayMetrics();FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(floats?Math.min(dp(400),Math.round(m.widthPixels*.82f)):-1,-2);root.setLayoutParams(p);root.setElevation(floats?dp(8):0);root.setTranslationX(0);root.setTranslationY(0);grip.setVisibility(floats?View.VISIBLE:View.GONE);bSize.setContentDescription(floats?"Put the keyboard back at the bottom":"Resize");
+    ViewGroup.LayoutParams s=stage.getLayoutParams();if(s!=null){s.height=floats?-1:-2;stage.setLayoutParams(s);}stage.requestLayout();}
+  /** Puts the floating keyboard where it was left, kept inside the screen. */
+  private void place(){float w=stage.getWidth()-root.getWidth(),hh=stage.getHeight()-root.getHeight();root.setTranslationX(Math.max(0,w)*sp.getFloat("floatX",.5f));root.setTranslationY(Math.max(0,hh)*sp.getFloat("floatY",.55f));}
+  private boolean drag(View v,MotionEvent e){float w=Math.max(1,stage.getWidth()-root.getWidth()),hh=Math.max(1,stage.getHeight()-root.getHeight());switch(e.getActionMasked()){
+      case MotionEvent.ACTION_DOWN:gx=e.getRawX()-root.getTranslationX();gy=e.getRawY()-root.getTranslationY();return true;
+      case MotionEvent.ACTION_MOVE:root.setTranslationX(Math.max(0,Math.min(w,e.getRawX()-gx)));root.setTranslationY(Math.max(0,Math.min(hh,e.getRawY()-gy)));return true;
+      case MotionEvent.ACTION_UP:case MotionEvent.ACTION_CANCEL:sp.edit().putFloat("floatX",root.getTranslationX()/w).putFloat("floatY",root.getTranslationY()/hh).apply();stage.requestLayout();}return true;}
+  /** While it floats, the app keeps the whole screen and gets every touch outside the keyboard. */
+  @Override public void onComputeInsets(Insets o){super.onComputeInsets(o);if(!floats||root==null||!root.isShown())return;View w=getWindow().getWindow().getDecorView();o.contentTopInsets=o.visibleTopInsets=w.getHeight();int[] p=new int[2];root.getLocationInWindow(p);o.touchableInsets=Insets.TOUCHABLE_INSETS_REGION;o.touchableRegion.set(p[0],p[1],p[0]+root.getWidth(),p[1]+root.getHeight());}
   private Icon icon(int res,String l,int n){Icon i=new Icon(this,res,l);i.setOnClickListener(v->{query=null;show(open==n?KEYS:n);});return i;}
-  private void buttons(){if(voice!=null)return;bClip.setVisibility(cf.on(Sw.CLIP)?View.VISIBLE:View.GONE);bSize.setVisibility(cf.on(Sw.SIZE)?View.VISIBLE:View.GONE);bMic.setVisibility(cf.on(Sw.VOICE)&&!pass&&Voice.possible(this)?View.VISIBLE:View.GONE);}
+  private void buttons(){if(voice!=null)return;bClip.setVisibility(cf.on(Sw.CLIP)?View.VISIBLE:View.GONE);bSize.setVisibility(cf.on(Sw.SIZE)||floats?View.VISIBLE:View.GONE);bMic.setVisibility(cf.on(Sw.VOICE)&&!pass&&Voice.possible(this)?View.VISIBLE:View.GONE);}
 
   @Override public void onStartInputView(EditorInfo e,boolean re){super.onStartInputView(e,re);pkg=e.packageName==null?"":e.packageName;int c=e.inputType&InputType.TYPE_MASK_CLASS,v=e.inputType&InputType.TYPE_MASK_VARIATION;boolean text=c==InputType.TYPE_CLASS_TEXT;
     pass=text&&(v==InputType.TYPE_TEXT_VARIATION_PASSWORD||v==InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD||v==InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)||c==InputType.TYPE_CLASS_NUMBER&&v==InputType.TYPE_NUMBER_VARIATION_PASSWORD;quiet=pass||!text;
     plain=text&&(v==InputType.TYPE_TEXT_VARIATION_URI||v==InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS||v==InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS||v==InputType.TYPE_TEXT_VARIATION_FILTER);secret=pass||(e.imeOptions&EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING)!=0;
-    kv.phone=c==InputType.TYPE_CLASS_PHONE;kv.page=c==InputType.TYPE_CLASS_NUMBER||c==InputType.TYPE_CLASS_PHONE||c==InputType.TYPE_CLASS_DATETIME?KeyView.PAD:KeyView.LETTERS;kv.shift=0;int a=(e.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)!=0?0:e.imeOptions&EditorInfo.IME_MASK_ACTION;
+    emojis.load();kv.emos=emojis.top();kv.phone=c==InputType.TYPE_CLASS_PHONE;kv.page=c==InputType.TYPE_CLASS_NUMBER||c==InputType.TYPE_CLASS_PHONE||c==InputType.TYPE_CLASS_DATETIME?KeyView.PAD:KeyView.LETTERS;kv.shift=0;int a=(e.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)!=0?0:e.imeOptions&EditorInfo.IME_MASK_ACTION;
     kv.enter=a==EditorInfo.IME_ACTION_SEARCH?Icon.FIND:a==EditorInfo.IME_ACTION_SEND?Icon.SEND:a==EditorInfo.IME_ACTION_DONE||a==EditorInfo.IME_ACTION_GO?Icon.TICK:a==EditorInfo.IME_ACTION_NEXT?Icon.NEXT:Icon.ENTER;
     kv.deva=cf.on(Sw.DEVA)&&sp.getBoolean("devaOn",false)&&!quiet&&!plain;buttons();gl=null;noCut=null;query=null;last=null;said=null;off=false;forget();cf.app(sp,pkg);boolean own=pkg.equals(getPackageName());if(!own)AppTheme.used(sp,pkg);show(KEYS);theme();caps();suggest();shots.set(cf.on(Sw.CLIP)&&cf.on(Sw.SHOTS));
-    turn++;tries=0;twice=false;h.removeCallbacks(ask);if(!own&&cf.on(Sw.READ)&&Reader.possible())h.postDelayed(ask,420);}
+    turn++;tries=0;twice=false;h.removeCallbacks(ask);if(!own&&!floats&&cf.on(Sw.READ)&&Reader.possible())h.postDelayed(ask,420);}
   @Override public void onFinishInputView(boolean f){super.onFinishInputView(f);hush();turn++;h.removeCallbacks(ask);query=null;learn.save();if(kv!=null)kv.cancel();}
   @Override public void onUpdateSelection(int a,int b,int c,int e,int f,int g){super.onUpdateSelection(a,b,c,e,f,g);if(kv!=null&&isInputViewShown()&&query==null){caps();joins();suggest();kv.relive();}}
 
@@ -63,25 +83,26 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
   private void paint(AppTheme t,boolean ease){paint(t.bg,t.ac,cf.on(Sw.SEND)?t.send:0,ease);}
   private void paint(int bg,int ac,int send,boolean ease){if(anim!=null)anim.cancel();final int b0=pal.bg,a0=pal.ac,s0=pal.send;Palette to=new Palette(bg,ac,send,cf.style);if(!ease||root==null){pal=to;tint();return;}
     anim=ValueAnimator.ofFloat(0,1);anim.setDuration(240);anim.addUpdateListener(v->{float t=(float)v.getAnimatedValue();pal=t>=1?to:new Palette(Palette.mix(b0,to.bg,t),Palette.mix(a0,to.ac,t),Palette.mix(s0,to.send,t),cf.style);tint();});anim.start();}
-  private void tint(){if(root==null)return;root.setBackgroundColor(pal.bg);kv.pal=pal;kv.invalidate();sv.invalidate();panel.setBackgroundColor(pal.bg);
+  private void tint(){if(root==null)return;if(floats)root.setBackground(round(pal.bg,dp(22)));else root.setBackgroundColor(pal.bg);if(grip!=null)grip.invalidate();kv.pal=pal;kv.invalidate();sv.invalidate();panel.setBackgroundColor(pal.bg);emo.setBackgroundColor(pal.bg);
     button(bClip,open==CLIPS||query!=null);button(bSize,open==SIZE);button(bMic,false);button(bDrop,false);button(bStop,true);wave.colours(pal.ink,Palette.mix(pal.bg,pal.ink,.45f));suggest();
-    Window w=getWindow().getWindow();if(w!=null){w.setNavigationBarColor(pal.bg);View v=w.getDecorView();int f=v.getSystemUiVisibility();v.setSystemUiVisibility(Palette.lum(pal.bg)>.35?f|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:f&~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}}
+    Window w=getWindow().getWindow();if(w!=null){w.setNavigationBarColor(floats?0:pal.bg);View v=w.getDecorView();int f=v.getSystemUiVisibility();v.setSystemUiVisibility(Palette.lum(pal.bg)>.35?f|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:f&~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}}
   private void button(Icon i,boolean on){int t=on?pal.ac:pal.card();i.set(on?pal.on:Palette.read(t,pal.ac),t,on);}
-  @Override public void onSharedPreferenceChanged(SharedPreferences s,String k){if(k==null)return;if(k.equals("clips")||k.equals("apps")||k.equals("shotAt")||k.equals("lastRead")||k.equals("devaOn")||k.equals("hushed")||k.startsWith("saw"))return;
+  @Override public void onSharedPreferenceChanged(SharedPreferences s,String k){if(k==null)return;if(k.equals("clips")||k.equals("apps")||k.equals("shotAt")||k.equals("lastRead")||k.equals("devaOn")||k.startsWith("float")&&!k.equals("float")||k.equals("hushed")||k.startsWith("saw"))return;
     if(k.startsWith("setN:")||k.startsWith("setD:")){if(!pkg.equals(getPackageName()))theme();return;}if(k.startsWith("demo")){if(pkg.equals(getPackageName()))paint(s.getInt("demoBg",0xffe9e2d6),s.getInt("demoAc",0xff12805c),0,true);return;}
-    cf=new Conf(s);cf.app(s,pkg);words();if(kv!=null){if(!cf.on(Sw.DEVA))kv.deva=false;kv.cf=cf;buttons();kv.requestLayout();kv.build();sv.invalidate();theme();}shots.set(cf.on(Sw.CLIP)&&cf.on(Sw.SHOTS));}
+    if(k.equals("float")&&floats&&stage!=null&&!Sw.FLOAT.on(s)){floats=false;settle();}cf=conf();cf.app(s,pkg);words();if(kv!=null){if(!cf.on(Sw.DEVA))kv.deva=false;kv.cf=cf;buttons();kv.requestLayout();kv.build();sv.invalidate();theme();}shots.set(cf.on(Sw.CLIP)&&cf.on(Sw.SHOTS));}
 
   /* ---- panels ---- */
-  private void show(int n){if(n!=KEYS)hush();open=n;boolean over=n==CLIPS||n==EMOJI;panel.setVisibility(over?View.VISIBLE:View.GONE);sv.setVisibility(n==SIZE?View.VISIBLE:View.GONE);hitRow.setVisibility(query!=null&&n==KEYS?View.VISIBLE:View.GONE);
-    kv.cancel();kv.bar=over;kv.build();lang.mid=kv.middles();panel.removeAllViews();if(n==CLIPS)panel.addView(clipPanel());if(n==EMOJI)panel.addView(emojiPanel());panel.scrollTo(0,0);tint();}
+  private void show(int n){if(n!=KEYS)hush();open=n;boolean over=n==CLIPS||n==EMOJI;panel.setVisibility(n==CLIPS?View.VISIBLE:View.GONE);emo.setVisibility(n==EMOJI?View.VISIBLE:View.GONE);emo.removeAllViews();if(n!=EMOJI)tones=null;sv.setVisibility(n==SIZE?View.VISIBLE:View.GONE);hitRow.setVisibility(query!=null&&n==KEYS?View.VISIBLE:View.GONE);
+    kv.cancel();kv.bar=over;kv.build();panel.removeAllViews();if(n==CLIPS)panel.addView(clipPanel());if(n==EMOJI)emojiPanel();panel.scrollTo(0,0);tint();}
   private TextView tv(String s,float size,int col){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(col);t.setTypeface(Typeface.create("sans-serif-medium",0));return t;}
   static GradientDrawable round(int col,float r){GradientDrawable g=new GradientDrawable();g.setColor(col);g.setCornerRadius(r);return g;}
   private LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(12),dp(4),dp(12),dp(12));return l;}
   private Icon small(int res,String label,int col,int tone,boolean on,Runnable r){Icon i=new Icon(this,res,label);i.set(col,tone,on);i.setOnClickListener(v->r.run());return i;}
   private View clipPanel(){LinearLayout l=col();List<Clips.Clip> all=clips.list();LinearLayout hd=new LinearLayout(this);hd.setGravity(Gravity.CENTER_VERTICAL);hd.addView(tv("Clipboard",15,pal.ink),new LinearLayout.LayoutParams(0,-2,1));
     if(!all.isEmpty()){TextView x=tv("Clear unpinned",14,pal.ink);x.setPadding(dp(10),dp(10),dp(8),dp(10));x.setOnClickListener(v->{clips.all.removeIf(c->!c.pin);clips.save();fresh=null;show(CLIPS);});hd.addView(x);hd.addView(small(R.drawable.search,"Search the clipboard",pal.on,pal.ac,false,()->{query="";kv.page=KeyView.LETTERS;kv.shift=0;show(KEYS);}),dp(44),dp(42));}else hd.setMinimumHeight(dp(42));l.addView(hd);
-    if(all.isEmpty())l.addView(tv(cf.on(Sw.PICS)?"Copy some text or a picture and it lands here. Unpinned clips go after an hour.":"Copy something and it lands here. Unpinned clips go after an hour.",15,pal.soft));
+    if(all.isEmpty())l.addView(tv(cf.on(Sw.PICS)?"Copy some text or a picture and it lands here."+stay():"Copy something and it lands here."+stay(),15,pal.soft));
     for(Clips.Clip c:all){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(7);l.addView(clip(c),lp);}return l;}
+  private String stay(){int i=Math.max(0,Math.min(4,sp.getInt("clipKeep",Conf.KEEP_DEF)));return Conf.KEEP_MIN[i]==0?" Clips stay until you delete them.":" Unpinned clips go after "+Conf.KEEP[i]+".";}
   private View clip(Clips.Clip c){int card=pal.card();LinearLayout box=new LinearLayout(this),r=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setBackground(round(card,dp(16)));r.setGravity(Gravity.CENTER_VERTICAL);r.setPadding(dp(10),0,dp(2),0);box.addView(r);
     if(c.pic()){View p=picture(c,54);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(54),dp(54));lp.setMargins(0,dp(8),dp(4),dp(8));r.addView(p,lp);p.setOnClickListener(v->{paste(c);});}
     TextView t=tv(c.t.length()>240?c.t.substring(0,240):c.t,15,Palette.read(card,pal.ac));t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);t.setPadding(dp(8),dp(11),dp(6),dp(11));t.setOnClickListener(v->paste(c));r.addView(t,new LinearLayout.LayoutParams(0,-2,1));
@@ -93,8 +114,15 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
   private TextView chip(Clips.Pick p){SpannableString s=new SpannableString(p.kind+"  "+p.text);s.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),p.kind.length(),s.length(),0);TextView b=tv("",14,pal.on);b.setText(s);b.setSingleLine();b.setMaxWidth(dp(250));b.setEllipsize(TextUtils.TruncateAt.END);b.setBackground(round(pal.ac,dp(12)));b.setPadding(dp(11),dp(7),dp(11),dp(7));b.setOnClickListener(v->{fresh=null;put(p.text);leave();});return b;}
   private View picture(Clips.Clip c,int size){ImageView i=new ImageView(this);i.setImageBitmap(clips.small(c));i.setScaleType(ImageView.ScaleType.CENTER_CROP);i.setBackground(round(pal.fn,dp(10)));i.setClipToOutline(true);i.setContentDescription("Paste "+c.t);return i;}
   private void leave(){query=null;show(KEYS);suggest();}
-  static final String EMO="😀 😁 😂 🤣 😊 😇 🙂 🙃 😉 😍 🥰 😘 😋 😜 🤪 🤗 🤔 🤐 😐 😑 😏 😒 🙄 😬 😌 😔 😴 😷 🤒 🥵 🥶 🥳 😎 🤓 😕 😟 😮 😲 😳 🥺 😢 😭 😤 😡 🤯 😱 😅 🙈 🙉 🙊 👍 👎 👌 ✌ 🤞 🤘 👋 🙏 👏 🙌 💪 🤝 ☝ 👇 👉 👈 ❤ 🧡 💛 💚 💙 💜 🖤 🤍 💔 💯 💥 🔥 ✨ ⭐ 🎉 🎂 🍰 🧁 🍫 🍩 ☕ 🍵 🍕 🍔 🍛 🥭 🍎 🌶 🏃 🚴 🏏 ⚽ 🎵 🎧 📷 📱 💻 💡 📌 📎 ✅ ❌ ❓ ❗ ⏰ 📅 🚌 🚆 🚗 🛵 ✈ 🏠 🌧 ☀ 🌙 🌈 🌸 🌹 🪔 🐶 🐱 🦁 🐘 💰 🛒 🎁";
-  private View emojiPanel(){LinearLayout l=col();int n=8;LinearLayout r=null;int i=0;Paint p=new Paint();for(String e:EMO.split(" ")){if(!p.hasGlyph(e))continue;if(i++%n==0){r=new LinearLayout(this);l.addView(r,new LinearLayout.LayoutParams(-1,dp(46)));}TextView t=tv(e.length()==1?e+"\uFE0F":e,25,pal.ink);t.setGravity(Gravity.CENTER);t.setOnClickListener(v->put(((TextView)v).getText().toString()));r.addView(t,new LinearLayout.LayoutParams(0,-1,1));}while(i++%n!=0)r.addView(new View(this),new LinearLayout.LayoutParams(0,-1,1));return l;}
+
+  /* ---- emojis ---- */
+  private int group=-1;/** The skin tones of the emoji being held, for the strip. */private List<String> tones;
+  private void emoji(String s){if(query==null&&!secret)emojis.used(s);forget();put(s);}
+  private void emojiPanel(){if(group<0)group=emojis.recent().isEmpty()?1:0;LinearLayout tabs=new LinearLayout(this);tabs.setPadding(dp(4),0,dp(4),0);for(int i=0;i<Emojis.TABS.length;i++){final int n=i;TextView t=tv(Emojis.TABS[i],18,pal.ink);t.setGravity(Gravity.CENTER);t.setContentDescription(Emojis.NAMES[i]);t.setSelected(i==group);if(i==group)t.setBackground(new InsetDrawable(round(pal.card(),dp(14)),0,dp(3),0,dp(3)));else t.setAlpha(.65f);t.setOnClickListener(v->{group=n;tones=null;show(EMOJI);});tabs.addView(t,new LinearLayout.LayoutParams(0,-1,1));}emo.addView(tabs,new LinearLayout.LayoutParams(-1,dp(42)));
+    List<List<String>> all=emojis.groups;final List<String> l=group==0?emojis.recent():all==null||group>all.size()?new ArrayList<>():all.get(group-1);if(l.isEmpty()){TextView t=tv(group==0?"Emojis you use show up here.":"Getting the emojis ready…",15,pal.soft);t.setPadding(dp(16),dp(14),dp(16),0);emo.addView(t);return;}
+    grid=new GridView(this);grid.setNumColumns(8);grid.setSelector(new ColorDrawable(0));grid.setPadding(dp(8),0,dp(8),dp(8));grid.setClipToPadding(false);grid.setVerticalScrollBarEnabled(false);
+    grid.setAdapter(new BaseAdapter(){public int getCount(){return l.size();}public Object getItem(int i){return l.get(i);}public long getItemId(int i){return i;}public View getView(int i,View v,ViewGroup g){TextView t=v!=null?(TextView)v:tv("",25,pal.ink);t.setText(l.get(i));t.setGravity(Gravity.CENTER);t.setMaxLines(1);t.setLayoutParams(new AbsListView.LayoutParams(-1,dp(46)));return t;}});
+    grid.setOnItemClickListener((g,v,i,id)->{tones=null;emoji(l.get(i));suggest();});grid.setOnItemLongClickListener((g,v,i,id)->{List<String> t=emojis.tones(l.get(i));if(t.isEmpty())return false;t.add(0,l.get(i));tones=t;suggest();return true;});emo.addView(grid,new LinearLayout.LayoutParams(-1,0,1));}
 
   /* ---- clipboard ---- */
   /** What is being searched for in the clipboard, or null. */
@@ -139,13 +167,13 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
   /** Android can stop a keyboard without warning, so what was learned is written down soon after. */
   private final Runnable keep=()->learn.save();
   /** A word has ended with sep: fix it if needed, and learn from it. */
-  private void end(InputConnection ic,String sep){String b=before(40),w=tail(b),c=cut(b);if(c!=null&&!midWord()){grow(ic,Cuts.last(b),c,sep);return;}noCut=null;if(w.isEmpty()||quiet||b.length()>=40&&w.length()>=40||midWord()){ic.commitText(sep,1);forget();return;}
+  private void end(InputConnection ic,String sep){String b=before(40),w=tail(b),c=cut(b);if(c!=null&&!midWord()){grow(ic,c,cuts.get(Cuts.key(c)),sep);return;}noCut=null;if(w.isEmpty()||quiet||b.length()>=40&&w.length()>=40||midWord()){ic.commitText(sep,1);forget();return;}
     List<Lang.Tap> t=synced(w);String fix=mayFix(b,w)?lang.look(w,t,true).fix:null;
     if(fix!=null){ic.beginBatchEdit();ic.deleteSurroundingText(w.length(),0);ic.commitText(fix+sep,1);ic.endBatchEdit();last=new String[]{w,fix,sep};touches(t,fix);}else{ic.commitText(sep,1);done(w,t,1);}forget();}
   /* ---- shortcuts ---- */
   private Map<String,String> cuts=Collections.emptyMap();/** A shortcut that was just undone, so it stays as typed. */private String noCut;
-  /** What the shortcut before the cursor stands for, or null. */
-  private String cut(String b){if(quiet||cuts.isEmpty())return null;String k=Cuts.key(Cuts.last(b));return k.equals(noCut)?null:cuts.get(k);}
+  /** The shortcut before the cursor as typed, or null. */
+  private String cut(String b){if(quiet||cuts.isEmpty())return null;String k=Cuts.find(cuts,b);return k==null||Cuts.key(k).equals(noCut)?null:k;}
   private void grow(InputConnection ic,String typed,String full,String sep){ic.beginBatchEdit();ic.deleteSurroundingText(typed.length(),0);ic.commitText(full+sep,1);ic.endBatchEdit();last=new String[]{typed,full,sep,"cut"};gl=null;forget();}
 
   /* ---- sums ---- */
@@ -183,7 +211,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
   private void hush(){if(voice==null)return;voice.drop();voice=null;InputConnection ic=getCurrentInputConnection();if(ic!=null&&!unsure.isEmpty())ic.finishComposingText();unsure="";spoken="";if(strip!=null)talking(false);}
   private void cancelTalk(){InputConnection ic=getCurrentInputConnection();if(ic!=null){ic.beginBatchEdit();if(!unsure.isEmpty())ic.commitText("",1);unsure="";if(!spoken.isEmpty()&&before(spoken.length()).equals(spoken))ic.deleteSurroundingText(spoken.length(),0);ic.endBatchEdit();}hush();}
   private void joins(){if(!kv.deva)return;String b=query!=null?query:before(1);boolean j=!b.isEmpty()&&Engine.joins(b.charAt(b.length()-1));if(j!=kv.joins){kv.joins=j;kv.invalidate();}}
-  private void deva(boolean on){kv.deva=on;sp.edit().putBoolean("devaOn",on).apply();gl=null;forget();kv.shift=0;kv.page=KeyView.LETTERS;kv.joins=false;joins();kv.build();lang.mid=kv.middles();caps();}
+  private void deva(boolean on){kv.deva=on;sp.edit().putBoolean("devaOn",on).apply();gl=null;forget();kv.shift=0;kv.page=KeyView.LETTERS;kv.joins=false;joins();kv.build();caps();}
 
   private boolean mayLearn(){return!secret&&!quiet&&!plain;}
   private void done(String w,List<Lang.Tap> t,int by){h.removeCallbacks(keep);h.postDelayed(keep,4000);String l=w.toLowerCase(Locale.ENGLISH);if(!mayLearn()||l.length()<2||l.indexOf('\'')==0)return;if(by>1||!lang.knows(l)){if(cf.on(Sw.OWN)&&l.length()<=24)learn.word(l,by);}else touches(t,w);}
@@ -194,14 +222,15 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
   private void suggest(){if(sug==null||voice!=null)return;if(query!=null){search();return;}sug.removeAllViews();
     if(said!=null){notice(said,null,null,null);return;}
     String b=quiet?"":before(40),w=tail(b);boolean clip=fresh!=null&&SystemClock.uptimeMillis()-freshAt<60000&&clips.all.contains(fresh);
+    if(open==EMOJI&&tones!=null){for(String s:tones)word(s,false,()->emoji(s));return;}
     if(open==CLIPS)return;if(w.isEmpty()&&sum())return;if(!pass&&w.isEmpty()&&clip){offer(fresh);return;}
-    String c=cut(b),typed=Cuts.last(b);if(c!=null){word(typed,false,()->{noCut=Cuts.key(typed);suggest();});word(c.replace('\n',' '),true,()->{InputConnection ic=getCurrentInputConnection();if(ic!=null&&Cuts.last(before(40)).equals(typed))grow(ic,typed,c," ");});return;}
+    String typed=cut(b);if(typed!=null){String c=cuts.get(Cuts.key(typed));word(typed,false,()->{noCut=Cuts.key(typed);suggest();});word(c.replace('\n',' '),true,()->{InputConnection ic=getCurrentInputConnection();if(ic!=null&&typed.equals(cut(before(40))))grow(ic,typed,c," ");});return;}
     if(w.isEmpty()){if(off&&cf.on(Sw.WARN)&&cf.on(Sw.READ)&&Reader.me==null&&!pass&&!sp.getBoolean("hushed",false))notice(Reader.enabled(this)?"Colour reading has stopped":"Colour reading is off","Turn on",()->go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),()->{sp.edit().putBoolean("hushed",true).apply();suggest();});return;}
     if(swiped()){for(String s:also.subList(0,Math.min(3,also.size())))word(s,s.equals(gl),()->swap(s));return;}
     if(!cf.on(Sw.SUGGEST))return;Lang.Found f=lang.look(w,synced(w),mayFix(b,w));
     for(String s:f.show)word(s,s.equals(f.fix),()->choose(s));}
   /** One word on the strip. on: this is the one that will be used. */
-  private void word(String s,boolean on,Runnable r){TextView t=tv(s,16,on?Palette.read(pal.card(),pal.ac):pal.ink);if(on)t.setBackground(new InsetDrawable(round(pal.card(),dp(14)),dp(3),dp(5),dp(3),dp(5)));t.setSingleLine();t.setEllipsize(TextUtils.TruncateAt.END);t.setGravity(Gravity.CENTER);t.setPadding(dp(6),0,dp(6),0);t.setOnClickListener(v->r.run());sug.addView(t,new LinearLayout.LayoutParams(0,-1,1));}
+  private void word(String s,boolean on,Runnable r){TextView t=tv(s,16,on?Palette.read(pal.card(),pal.ac):pal.ink);if(on)t.setBackground(new InsetDrawable(round(pal.card(),dp(14)),dp(3),dp(5),dp(3),dp(5)));t.setMaxLines(1);t.setAutoSizeTextTypeUniformWithConfiguration(11,16,1,android.util.TypedValue.COMPLEX_UNIT_SP);t.setEllipsize(TextUtils.TruncateAt.END);t.setGravity(Gravity.CENTER);t.setPadding(dp(6),0,dp(6),0);t.setOnClickListener(v->r.run());sug.addView(t,new LinearLayout.LayoutParams(0,-1,1));}
   private void choose(String s){InputConnection ic=getCurrentInputConnection();if(ic==null)return;String w=word();List<Lang.Tap> t=synced(w);ic.beginBatchEdit();ic.deleteSurroundingText(w.length(),0);ic.commitText(s+" ",1);ic.endBatchEdit();last=null;spaced=true;
     if(s.equals(w)){boolean odd=!lang.knows(w.toLowerCase(Locale.ENGLISH));kept.add(w.toLowerCase(Locale.ENGLISH));done(w,t,odd?Learn.KNOWN:1);}else if(t!=null&&(s.length()==w.length()||s.toLowerCase(Locale.ENGLISH).startsWith(w.toLowerCase(Locale.ENGLISH))))touches(t,s.substring(0,w.length()));forget();}
   /** Offers what was just copied. */
@@ -224,12 +253,13 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
       case"back":if(swiped()){ic.deleteSurroundingText(gl.length(),0);forget();return;}if(!undo(ic))rub(ic);return;
       case"enter":{String w=word();if(!w.isEmpty()&&!midWord())done(w,synced(w),1);forget();int a=e.imeOptions&EditorInfo.IME_MASK_ACTION;if((e.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)==0&&a!=EditorInfo.IME_ACTION_NONE&&a!=EditorInfo.IME_ACTION_UNSPECIFIED)ic.performEditorAction(a);else sendKeyChar('\n');return;}
       case"space":{String b=before(2);if(cf.on(Sw.DOT)&&!quiet&&b.length()==2&&b.charAt(1)==' '&&Character.isLetterOrDigit(b.charAt(0))){ic.beginBatchEdit();ic.deleteSurroundingText(1,0);ic.commitText(". ",1);ic.endBatchEdit();}else end(ic," ");if((kv.page==KeyView.SYMBOLS||kv.page==KeyView.MORE)&&!quiet)page(KeyView.LETTERS);return;}
-      default:String s=kv.label(k);if(k.length()==1&&Character.isLetterOrDigit(k.charAt(0))&&swiped()){ic.commitText(" ",1);forget();}if(e!=null&&e.inputType==InputType.TYPE_NULL)sendKeyChar(s.charAt(0));
+      default:String s=kv.label(k);if(k.startsWith("emo")){if(swiped())ic.commitText(" ",1);emoji(s);return;}if(k.length()==1&&Character.isLetterOrDigit(k.charAt(0))&&swiped()){ic.commitText(" ",1);forget();}if(e!=null&&e.inputType==InputType.TYPE_NULL)sendKeyChar(s.charAt(0));
         else if(Engine.li(k)>=0)letter(ic,k.charAt(0),s,x,y);
         else if(".,!?;:".contains(k)){if(kv.shift==1&&kv.deva&&kv.page==KeyView.LETTERS){kv.shift=0;kv.invalidate();}if(sp1&&before(1).equals(" ")){ic.beginBatchEdit();ic.deleteSurroundingText(1,0);ic.commitText(s,1);ic.endBatchEdit();forget();}else end(ic,s);}
         else{ic.commitText(s,1);if(!k.equals("'"))forget();}
         if(kv.shift==1){kv.shift=0;kv.invalidate();}}}
-  private void page(int p){kv.page=p;kv.build();if(p==KeyView.LETTERS)lang.mid=kv.middles();}
+  private void page(int p){kv.page=p;kv.build();}
+  @Override public void laid(){lang.mid=kv.middles();}
   private void letter(InputConnection ic,char c,String s,float x,float y){String w=quiet?"":word();if(w.isEmpty()||synced(w)==null){taps.clear();if(w.isEmpty()&&cut.size()>1)cut.keySet().removeIf(i->i>0);}
     if(w.length()==taps.size()){Lang.Tap was=cut.remove(taps.size()),now=new Lang.Tap(c,x,y);
       // Rubbed out and replaced by a letter next to it: the first touch was meant for this one.
