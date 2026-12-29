@@ -76,7 +76,7 @@
      "icon": "emoji_emotions",
      "title": "All the emojis",
      "sub": "Tabs, and a row of your favourites",
-     "text": "The emoji panel now has the full set, sorted into tabs. You can also switch on a row above the keys with the emojis you use most.",
+     "text": "The emoji panel now has the full set, sorted into tabs. Hold one with skin tones to pick a tone. You can also switch on a row above the keys with your ten most used emojis.",
      "where": "layout"
     },
     {
@@ -90,7 +90,7 @@
      "icon": "open_in_full",
      "title": "Floating keyboard",
      "sub": "Drag it anywhere",
-     "text": "Lift the keyboard off the bottom edge and move it where you want it.",
+     "text": "Tap the resize arrow above the keys, then Float. Drag the bar to move the keyboard, and tap the arrow button to put it back.",
      "where": "layout"
     },
     {
