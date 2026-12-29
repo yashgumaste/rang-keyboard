@@ -1,0 +1,11 @@
+# Signing keys and their passwords must never be committed
+*.jks
+*.keystore
+*.p12
+signing.env
+*.idsig
+android/out/
+*.apk
+__pycache__/
+node_modules/
+.DS_Store

@@ -1,0 +1,12 @@
+# Third-party data
+
+The word list and letter frequencies are derived from [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer. The data is available under the [Creative Commons Attribution-ShareAlike 4.0 licence](https://creativecommons.org/licenses/by-sa/4.0/), and the derived data here stays under that licence. It is in:
+
+- `android/keyboard/assets/words.txt`
+- `android/keyboard/assets/next.txt`
+- `prototype-src/lang.json`
+- the word and letter tables embedded in `index.html`
+
+Changes made: `prototype-src/lang.py` filtered the English list to about 9,000 words and calculated letter and letter-pair frequencies from it.
+
+wordfreq includes data from [Google Books Ngrams](http://books.google.com/ngrams), the [Leeds Internet Corpus](http://corpus.leeds.ac.uk/list.html), [Wikipedia](http://www.wikipedia.org), [ParaCrawl](https://paracrawl.eu) and other sources listed in its README.
