@@ -13,7 +13,7 @@ public class MainActivity extends Activity {
   private Ui.Rows rows;private FrameLayout all;private View dock;private boolean trying,fresh=true;private int sample=-1;private final Handler h=new Handler(Looper.getMainLooper());
 
   @Override protected void onCreate(Bundle b){super.onCreate(b);sp=Conf.sp(this);app=Look.sp(this);d=getResources().getDisplayMetrics().density;Updater.tidy(this);Updater.plan(this);
-    if(b!=null){text=b.getString("t","");page=b.getString("p","home");from=b.getString("f","home");trying=b.getBoolean("y");sample=b.getInt("s",-1);fresh=false;}else{String to=getIntent().getStringExtra("page");if(to!=null)page=to;else if(on()&&current()&&Updater.fresh(this))page="news";}draw();}
+    if(b!=null){text=b.getString("t","");page=b.getString("p","home");from=b.getString("f","home");trying=b.getBoolean("y");sample=b.getInt("s",-1);fresh=false;}else{String to=getIntent().getStringExtra("page");if(to!=null)page=read(to);else if(on()&&current()&&Updater.fresh(this))page="news";}draw();}
   @Override protected void onNewIntent(Intent i){super.onNewIntent(i);String to=i.getStringExtra("page");if(to!=null)open(to);}
   @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("t",et.getText().toString());b.putString("p",page);b.putString("f",from);b.putBoolean("y",trying);b.putInt("s",sample);}
   @Override protected void onResume(){super.onResume();h.removeCallbacks(back);Updater.watch=this::updated;Updater.peek(this);}
@@ -24,7 +24,9 @@ public class MainActivity extends Activity {
   private void updated(){if(page.equals("home")||page.equals("updates"))redraw();}
   @Override public void onBackPressed(){if(trying){trying(false);return;}String to=up(page);if(to==null)super.onBackPressed();else open(to);}
   private String up(String n){if(n.equals("home"))return null;if(n.startsWith("app:"))return"colours";if(n.startsWith("news"))return from.startsWith("news")?"updates":from;switch(n){case"words":case"cuts":case"heat":return"typing";case"colours":case"settings":return"home";default:return"settings";}}
-  private void open(String n){if(n.startsWith("news")&&!page.startsWith("news"))from=page;page=n;fresh=true;redraw();scroll.post(()->scroll.scrollTo(0,0));}
+  /** "read" is the setup step for colour reading, brought back if it was skipped. */
+  private String read(String n){if(!n.equals("read"))return n;app.edit().remove("skip3").apply();return"home";}
+  private void open(String n){n=read(n);if(n.startsWith("news")&&!page.startsWith("news"))from=page;page=n;fresh=true;redraw();scroll.post(()->scroll.scrollTo(0,0));}
   private void redraw(){text=et.getText().toString();boolean f=et.hasFocus();int y=scroll.getScrollY();boolean top=fresh;draw();if(f)et.requestFocus();if(!top)scroll.post(()->scroll.scrollTo(0,y));}
   int dp(float v){return Math.round(v*d);}
   private void feel(View v){v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);}
@@ -116,7 +118,7 @@ public class MainActivity extends Activity {
     int m=stage();step(3,of,at,c,"Match each app's colours",how,m==0?"A. Open Accessibility":m==1?"B. Open App info":"C. Open Accessibility",()->{if(m==2)startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));else go3(m+1);},l->{
       part(l,"A","In Accessibility, tap Rang colour reading and turn it on. If Android says Restricted setting, close the message and come back here.",m,0);part(l,"B","In App info, tap \u22ee at the top right, then Allow restricted settings.",m,1);part(l,"C","In Accessibility, turn on Rang colour reading again.",m,2);
       if(m==1)plain(l,"A. Try Accessibility again",()->go3(1));else if(m==2)plain(l,"B. Open App info again",()->go3(2));skip(l);});}
-  private void skip(LinearLayout l){plain(l,"Skip this step",()->{app.edit().putBoolean("skip3",true).apply();fresh=true;redraw();});}
+  private void skip(LinearLayout l){plain(l,"Skip this step",()->{app.edit().putBoolean("skip3",true).apply();sp.edit().putBoolean("hushed",true).apply();fresh=true;redraw();});}
   private interface More{void to(LinearLayout l);}
   private void step(int n,int of,int at,boolean ok,String s,String more,String act,Runnable r,More m){boolean here=n==at&&!ok;LinearLayout l=new LinearLayout(this);l.setPadding(dp(16),dp(here?20:14),dp(18),dp(here?20:14));if(here)l.setTag(k.priC);
     Ui.Badge b=new Ui.Badge(this,ok?Look.icon(this,"check"):""+n,Look.face(this,ok?"filled":"title"),here?24:20,ok?k.tone(Look.MINT):here?k.pri:k.top,ok?k.on(Look.MINT):here?k.onPri:k.soft);if(here&&fresh)b.spin();int z=dp(here?56:46);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(z,z);lp.setMargins(dp(here?0:5),0,dp(here?14:19),0);l.addView(b,lp);
@@ -132,7 +134,7 @@ public class MainActivity extends Activity {
   /** Colour reading, when something about it needs you. always: also when it is fine. */
   private void reading(boolean always){if(!Reader.possible()||!Sw.READ.on(sp))return;boolean en=Reader.enabled(this),run=Reader.me!=null;int last=sp.getInt("lastRead",1);Runnable acc=()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));end();
     if(en&&!run)tell("error","Colour reading has stopped","Android switched it off in the background. Turn it off and on again in Accessibility.","Open Accessibility",acc);
-    else if(!en&&always)tell("colorize","Colour reading is off","Rang is guessing colours from each app's theme and icon.","Turn it on",()->{app.edit().remove("skip3").apply();if(on()&&current())open("home");else open("home");});
+    else if(!en&&always)tell("colorize","Colour reading is off","Rang is guessing colours from each app's theme and icon.","Turn it on",()->open("read"));
     else if(en&&always)row("Colour reading is on",last==Reader.SECURE?"The last app blocks screenshots, so its colours were guessed.":last==1||last==Reader.OFF?"Rang matches each app when the keyboard opens":"The last reading failed, so the colours were guessed.",badge("check",Look.MINT),null,null);
     if(run&&installed(OLD))row("Remove the old Colour Reader","Rang now reads colours itself. Tap to open the old app's page, then Uninstall.",badge("delete",Look.PINK),chevron(),()->info(OLD));if(always)end();}
   private void tell(String icon,String s,String more,String act,Runnable r){LinearLayout c=card(k.tone(Look.AMBER));int ink=k.on(Look.AMBER);c.addView(lead(icon,s,ink,ink,k.tone(Look.AMBER)));TextView m=t(more,15,ink);m.setPadding(0,dp(10),0,dp(14));c.addView(m);c.addView(pill(act,"open_in_new",ink,k.tone(Look.AMBER),r));}

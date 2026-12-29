@@ -225,7 +225,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
     if(open==EMOJI&&tones!=null){for(String s:tones)word(s,false,()->emoji(s));return;}
     if(open==CLIPS)return;if(w.isEmpty()&&sum())return;if(!pass&&w.isEmpty()&&clip){offer(fresh);return;}
     String typed=cut(b);if(typed!=null){String c=cuts.get(Cuts.key(typed));word(typed,false,()->{noCut=Cuts.key(typed);suggest();});word(c.replace('\n',' '),true,()->{InputConnection ic=getCurrentInputConnection();if(ic!=null&&typed.equals(cut(before(40))))grow(ic,typed,c," ");});return;}
-    if(w.isEmpty()){if(off&&cf.on(Sw.WARN)&&cf.on(Sw.READ)&&Reader.me==null&&!pass&&!sp.getBoolean("hushed",false))notice(Reader.enabled(this)?"Colour reading has stopped":"Colour reading is off","Turn on",()->go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),()->{sp.edit().putBoolean("hushed",true).apply();suggest();});else if(!pass&&!pkg.equals(getPackageName()))news();return;}
+    if(w.isEmpty()){if(off&&cf.on(Sw.WARN)&&cf.on(Sw.READ)&&Reader.me==null&&!pass&&!sp.getBoolean("hushed",false))notice(Reader.enabled(this)?"Colour reading has stopped":"Colour reading is off","Turn on",()->go(Reader.enabled(this)?new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS):new Intent(this,MainActivity.class).putExtra("page","read")),()->{sp.edit().putBoolean("hushed",true).apply();suggest();});else if(!pass&&!pkg.equals(getPackageName()))news();return;}
     if(swiped()){for(String s:also.subList(0,Math.min(3,also.size())))word(s,s.equals(gl),()->swap(s));return;}
     if(!cf.on(Sw.SUGGEST))return;Lang.Found f=lang.look(w,synced(w),mayFix(b,w));
     for(String s:f.show)word(s,s.equals(f.fix),()->choose(s));}
