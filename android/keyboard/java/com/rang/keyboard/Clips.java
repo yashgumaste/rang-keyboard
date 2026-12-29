@@ -1,12 +1,12 @@
 package com.rang.keyboard;
 import android.content.*;import android.graphics.*;import android.net.Uri;import android.os.*;import org.json.*;
 import java.io.*;import java.util.*;import java.util.concurrent.*;import java.util.regex.*;
-/** The clipboard's memory: text and pictures. Anything not pinned goes after an hour. */
+/** The clipboard's memory: text and pictures. Anything not pinned goes after a time chosen in settings. */
 final class Clips {
   /** Text clips have t. Picture clips also have a file f, its type m, and t names what it is. */
   static final class Clip{String t,f,m;long at;boolean pin;boolean pic(){return f!=null;}}
   static final class Pick{final String kind,text;Pick(String k,String t){kind=k;text=t;}}
-  private static final int TEXTS=30,PICS=10;private static final long LIFE=3600000L,BIG=30L<<20;
+  private static final int TEXTS=30,PICS=10;private static final long BIG=30L<<20;
   final List<Clip> all=new ArrayList<>();private final SharedPreferences sp;private final File dir;private final ExecutorService ex=Executors.newSingleThreadExecutor();private final Handler h=new Handler(Looper.getMainLooper());
 
   Clips(Context c,SharedPreferences sp){this.sp=sp;dir=folder(c);dir.mkdirs();try{JSONArray a=new JSONArray(sp.getString("clips","[]"));for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);Clip k=new Clip();k.t=o.getString("t");k.at=o.getLong("at");k.pin=o.optBoolean("pin");k.f=o.optString("f",null);k.m=o.optString("m",null);if(k.f==null||new File(dir,k.f).exists())all.add(k);}}catch(JSONException e){}tidy();}
@@ -30,7 +30,7 @@ final class Clips {
       final boolean good=ok&&t.renameTo(file(c));h.post(()->{if(good){c.m="image/png";save();done.run();}else fail.run();});});}
 
   /** Pinned first, then newest. */
-  List<Clip> list(){long cut=System.currentTimeMillis()-LIFE;boolean ch=false;int n=0,p=0;for(Iterator<Clip> i=all.iterator();i.hasNext();){Clip c=i.next();if(!c.pin&&(c.at<cut||(c.pic()?++p>PICS:++n>TEXTS))){i.remove();ch=true;}}if(ch)save();List<Clip> o=new ArrayList<>(all);o.sort((a,b)->a.pin!=b.pin?(a.pin?-1:1):Long.compare(b.at,a.at));return o;}
+  List<Clip> list(){int keep=Conf.keep(sp);long cut=keep==0?Long.MIN_VALUE:System.currentTimeMillis()-keep*60000L;boolean ch=false;int n=0,p=0;for(Iterator<Clip> i=all.iterator();i.hasNext();){Clip c=i.next();if(!c.pin&&(c.at<cut||(c.pic()?++p>PICS:++n>TEXTS))){i.remove();ch=true;}}if(ch)save();List<Clip> o=new ArrayList<>(all);o.sort((a,b)->a.pin!=b.pin?(a.pin?-1:1):Long.compare(b.at,a.at));return o;}
   List<Clip> find(String q){String k=q.trim().toLowerCase(Locale.ROOT);List<Clip> o=new ArrayList<>();for(Clip c:list())if(c.t.toLowerCase(Locale.ROOT).contains(k))o.add(c);return o;}
 
   private static final Pattern LINK=Pattern.compile("(?:https?://|www\\.)[^\\s<>\"]+",Pattern.CASE_INSENSITIVE),MAIL=Pattern.compile("[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+"),UPI=Pattern.compile("(?<![\\w.+-])[A-Za-z0-9][\\w.-]{1,255}@[A-Za-z][A-Za-z0-9]{1,63}(?![\\w@-]|\\.\\w)"),

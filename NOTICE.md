@@ -21,3 +21,7 @@ wordfreq includes data from [Google Books Ngrams](http://books.google.com/ngrams
 # Fonts
 
 `title.ttf`, `bold.ttf` and `text.ttf` in `android/keyboard/assets/fonts` are made from [Roboto Flex](https://github.com/googlefonts/roboto-flex), under the [SIL Open Font License 1.1](https://openfontlicense.org). `android/tools/fonts.py` cut them down to Latin letters and three fixed styles.
+
+# Emoji list
+
+`android/keyboard/assets/emoji.txt` was made by `prototype-src/emoji.py` from [unicode-emoji-json](https://github.com/muan/unicode-emoji-json) by Mu-An Chiou, under the [MIT licence](https://github.com/muan/unicode-emoji-json/blob/main/LICENSE). It holds only the emoji characters in their Unicode order. The pictures come from the phone's own font.

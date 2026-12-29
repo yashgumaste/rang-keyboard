@@ -23,6 +23,9 @@ final class Engine {
   static boolean sized(String k){return li(k)>=0||di(k)>=0;}
   static final class Site{String k;float x,y,hw,a;Site(String k,float x,float y,float hw,float a){this.k=k;this.x=x;this.y=y;this.hw=hw;this.a=a;}}
   static final class Pad{final List<Site> s=new ArrayList<>();float w,h,m;}
+  /** The sign typed by holding each letter, in the places people know from Gboard. */
+  private static final String[] SIGNS={"%\\|=[]<>{}","@#₹_&-+()","*\"':;!?"};
+  static String sign(String k){if(li(k)>=0)for(int r=0;r<3;r++){int i=PAGES[0][r].indexOf(k);if(i>=0)return""+SIGNS[r].charAt(i);}return null;}
   static int li(String k){return k.length()==1&&k.charAt(0)>='a'&&k.charAt(0)<='z'?k.charAt(0)-'a':-1;}
   static float norm(String k){int i=li(k);if(i>=0)return(float)Math.sqrt(F[i]/12.05);i=di(k);return i<0?.5f:(float)Math.sqrt(FD[i]/10.65);}
   static float grow(String k,float s){return!sized(k)?1:1+s*.6f*(norm(k)-.5f);}

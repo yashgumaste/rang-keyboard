@@ -71,6 +71,34 @@
      "sub": "See which letters you use most",
      "text": "Rang counts how often you type each letter and colours the keys by it. Only the totals are kept, on this phone.",
      "where": "heat"
+    },
+    {
+     "icon": "emoji_emotions",
+     "title": "All the emojis",
+     "sub": "Tabs, and a row of your favourites",
+     "text": "The emoji panel now has the full set, sorted into tabs. You can also switch on a row above the keys with the emojis you use most.",
+     "where": "layout"
+    },
+    {
+     "icon": "touch_app",
+     "title": "Hold for symbols",
+     "sub": "Shown in the corner of each key",
+     "text": "Hold a letter to type the small symbol in its corner. You can switch this off under Layout.",
+     "where": "layout"
+    },
+    {
+     "icon": "open_in_full",
+     "title": "Floating keyboard",
+     "sub": "Drag it anywhere",
+     "text": "Lift the keyboard off the bottom edge and move it where you want it.",
+     "where": "layout"
+    },
+    {
+     "icon": "schedule",
+     "title": "Choose how long clips stay",
+     "sub": "From 10 minutes to forever",
+     "text": "Unpinned clips used to go after an hour. Now you choose: 10 minutes, an hour, a day, a week, or until you delete them.",
+     "where": "clipboard"
     }
    ]
   },

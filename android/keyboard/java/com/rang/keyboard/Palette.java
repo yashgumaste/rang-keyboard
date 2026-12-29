@@ -2,7 +2,7 @@ package com.rang.keyboard;
 import android.graphics.Color;
 /** Two colours in, a whole readable keyboard out. */
 final class Palette {
-  static final int SOFT=0,FULL=1,LINE=2;final int bg,ac,on,ink,fn,edge,soft,send;final int st;private final float t0,t1;
+  static final int SOFT=0,FULL=1,LINE=2,/** The soft tint with a line around each key. */EDGED=3;final int bg,ac,on,ink,fn,edge,soft,send;final int st;private final float t0,t1;
   static int mix(int a,int b,float t){return Color.rgb(Math.round(Color.red(a)+(Color.red(b)-Color.red(a))*t),Math.round(Color.green(a)+(Color.green(b)-Color.green(a))*t),Math.round(Color.blue(a)+(Color.blue(b)-Color.blue(a))*t));}
   static double lum(int c){return Color.luminance(c);}
   static double cr(int a,int b){double x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
