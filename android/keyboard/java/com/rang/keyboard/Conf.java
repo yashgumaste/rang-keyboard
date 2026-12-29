@@ -3,7 +3,23 @@ import android.content.*;
 /** Settings shared by the setup screen and the keyboard. */
 final class Conf {
   static SharedPreferences sp(Context c){return c.getSharedPreferences("rang",0);}
-  int shape,style,row,width,dock;float z;boolean zones,buzz,pops;
-  Conf(SharedPreferences p){shape=p.getInt("shape",0);style=p.getInt("style",0);row=p.getInt("row",54);width=p.getInt("width",100);dock=p.getInt("dock",1);z=p.getInt("z",70)/100f;zones=p.getBoolean("zones",false);buzz=p.getBoolean("buzz",true);pops=p.getBoolean("pops",true);}
   static final String[] SHAPES={"Pebble","Honeycomb","Bubble","Tile"},STYLES={"Soft tint","Full accent","Outline"};
+  /** Every on/off setting with its starting value. The settings screens and the keyboard both read it from here. */
+  enum Sw{
+    NUM("num",true),EMOJI("emoji",true),SIZE("sizeBtn",true),HOLD("hold",true),
+    SUGGEST("suggest",true),AUTO("auto",true),TOUCH("touch",true),OWN("own",true),INDIAN("indian",true),CAPS("caps",true),DOT("dot",true),
+    CLIP("clip",true),PICS("pics",true),SHOTS("shots",false),PICKS("picks",true),
+    READ("read",true),WARN("warn",true),SEND("send",true),RIPPLE("ripple",true),POPS("pops",true),BUZZ("buzz",true),ZONES("zones",false);
+    final String key;final boolean def;Sw(String k,boolean d){key=k;def=d;}
+    boolean on(SharedPreferences p){return p.getBoolean(key,def);}
+  }
+  final int style,row,width,dock;final float z;int shape;private final int all;private final java.util.EnumMap<Sw,Boolean> sw=new java.util.EnumMap<>(Sw.class);
+  Conf(SharedPreferences p){this(p,p.getInt("row",54),p.getInt("width",100),p.getInt("dock",1));}
+  /** The settings with a size that is still being dragged, so not saved yet. */
+  static Conf sized(SharedPreferences p,int row,int width,int dock){return new Conf(p,row,width,dock);}
+  private Conf(SharedPreferences p,int r,int w,int k){row=r;width=w;dock=k;all=shape=p.getInt("shape",0);style=p.getInt("style",0);z=p.getInt("z",70)/100f;for(Sw s:Sw.values())sw.put(s,s.on(p));}
+  boolean on(Sw s){return sw.get(s);}
+  /** Uses the shape chosen for one app, or the general one. */
+  void app(SharedPreferences p,String pkg){shape=p.getInt("shape:"+pkg,all);}
+  boolean vary(){return shape==0||shape==2;}
 }

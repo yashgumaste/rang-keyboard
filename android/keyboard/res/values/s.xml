@@ -1,1 +1,2 @@
-<resources><style name="App" parent="android:Theme.Material.Light.NoActionBar"/><color name="icbg">#12805C</color></resources>
+<resources><style name="App" parent="android:Theme.Material.Light.NoActionBar"/><color name="icbg">#4A1FC4</color><bool name="reader">false</bool>
+<string name="d">When Rang Keyboard opens, takes a picture of the screen, works out its main colours (behind the text box, the app\'s accent and its send button) and throws the picture away. It cannot read text fields, keeps only the colours and has no internet access.</string></resources>
