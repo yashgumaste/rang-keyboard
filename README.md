@@ -10,6 +10,10 @@ An Android keyboard that takes on the colours of the app you are typing in. The 
 
 Version 1 is English only and has no autocorrect or swipe typing.
 
+## Download
+
+Get the APKs from [Releases](https://github.com/yashgumaste/rang-keyboard/releases).
+
 ## The two apps
 
 - **Rang Keyboard** (`android/keyboard`) is the keyboard. It needs Android 8.0 or later.
