@@ -1,6 +1,33 @@
 {
  "releases": [
   {
+   "version": "3.2.2",
+   "date": "2026-12-30",
+   "items": [
+    {
+     "icon": "check",
+     "title": "A tick on the chosen colour",
+     "sub": "And the colours stay in place",
+     "text": "When you choose an app's background or accent, the colour now gets a tick and stays where it is. Before, it jumped to the start of the row.",
+     "where": "colours"
+    },
+    {
+     "icon": "delete",
+     "title": "Forget all colours",
+     "sub": "For every app at once",
+     "text": "Under Colours, one button forgets the colours of every app, for light and dark mode. If you chose some yourself, you can keep those.",
+     "where": "colours"
+    },
+    {
+     "icon": "visibility_off",
+     "title": "Why colour reading is off in an app",
+     "sub": "When Rang turned it off, not you",
+     "text": "In developer mode, Rang doesn't read colours in bank and payment apps, or in apps that block screenshots. The switch on the app's page now says so.",
+     "where": "colours"
+    }
+   ]
+  },
+  {
    "version": "3.2.1",
    "date": "2026-12-30",
    "items": [
