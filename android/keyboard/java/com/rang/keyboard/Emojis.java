@@ -21,6 +21,7 @@ final class Emojis {
   List<String> recent(){List<String> l=new ArrayList<>(use.keySet());l.sort((a,b)->Double.compare(use.get(b)[1],use.get(a)[1]));return l;}
   /** The most used, filled up with popular ones. */
   String[] top(){long t=System.currentTimeMillis();List<String> l=new ArrayList<>(use.keySet());l.sort((a,b)->Double.compare(now(use.get(b),t),now(use.get(a),t)));for(String s:FIRST)if(!l.contains(s))l.add(s);return l.subList(0,10).toArray(new String[0]);}
+  boolean draws(String e){return p.hasGlyph(e);}
   /** The skin tones an emoji comes in, or nothing. */
   List<String> tones(String e){List<String> o=new ArrayList<>();if(!toned.contains(e))return o;int n=Character.charCount(e.codePointAt(0)),m=n<e.length()&&e.charAt(n)=='\uFE0F'?n+1:n;for(String s:TONES){String x=e.substring(0,n)+s+e.substring(m);if(p.hasGlyph(x))o.add(x);}return o;}
 }

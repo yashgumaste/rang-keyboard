@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checks autocorrect, swiping, sums, version numbers and colour reading on a desktop, without a phone. Needs ANDROID_HOME.
+# Checks autocorrect, next words, swiping, sums, version numbers and colour reading on a desktop, without a phone. Needs ANDROID_HOME.
 set -e; cd "$(dirname "$0")/.."; J=keyboard/java/com/rang/keyboard; A="${ANDROID_HOME:-$HOME/sdk}/platforms/android-35/android.jar"; O=$(mktemp -d); trap 'rm -rf "$O"' EXIT
-javac -nowarn -encoding UTF-8 -cp "$A" -d "$O" test/*.java $J/{Lang,Learn,Sampler,Glide,Engine,Sums,News}.java
-for t in LangTest GlideTest SumsTest UpdateTest; do java -cp "$O:$A" com.rang.keyboard.$t keyboard/assets; done
+javac -nowarn -encoding UTF-8 -cp "$A" -d "$O" test/*.java $J/{Lang,Follow,Learn,Sampler,Glide,Engine,Sums,News}.java
+for t in LangTest FollowTest GlideTest SumsTest UpdateTest; do java -cp "$O:$A" com.rang.keyboard.$t keyboard/assets; done

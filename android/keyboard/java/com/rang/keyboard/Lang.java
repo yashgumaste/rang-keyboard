@@ -26,6 +26,9 @@ final class Lang {
   int[] next(char prev){prev=Character.toLowerCase(prev);int p=prev>='a'&&prev<='z'?prev-'a'+1:0;int[] o=new int[26];String b=bi;if(b.length()==702)for(int i=0;i<26;i++)o[i]=b.charAt(26*p+i)-'0';return o;}
   boolean knows(String l){W w=set.get(l);return w!=null&&(indian||!w.indian)||own&&learn!=null&&learn.knows(l);}
 
+  /** A lower case word as it should be written, or null if it is neither in the lists nor one of yours. */
+  String show(String l){W w=set.get(l);if(w!=null&&(indian||!w.indian))return w.show.equals("i")||w.show.startsWith("i'")?"I"+w.show.substring(1):w.show;return own&&learn!=null&&learn.knows(l)?l:null;}
+
   /** What was typed, then the fix, then the likeliest completions. taps may be null. */
   Found look(String typed,List<Tap> taps,boolean auto){Found f=new Found();boolean abc=typed.isEmpty()||typed.charAt(0)<0x900||typed.charAt(0)>0x97f;String l=typed.toLowerCase(Locale.ENGLISH);f.show.add(typed);if(l.isEmpty())return f;String quick=FIX.get(l);boolean mine=learn!=null&&own&&learn.knows(l);
     LinkedHashSet<String> o=new LinkedHashSet<>();
