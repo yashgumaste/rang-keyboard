@@ -4,26 +4,40 @@ An Android keyboard that takes on the colours of the app you are typing in. The 
 
 - **Touch zones** sized by how often each letter is used, which then move to where you really press
 - **Autocorrect** that one backspace undoes, and that knows common Hinglish and Marathi words
+- **Swipe typing** across the letters, with other guesses one tap away
+- **Devanagari** for Marathi and Hindi, in the InScript order, with the same frequency-sized keys
+- **Voice typing** through the phone's own speech service, with a live waveform
+- **Text shortcuts**, answers to sums as you type them, and a heatmap of the letters you use
 - **Clipboard** for text, pictures and screenshots, with search, that picks out codes, phone numbers, links, emails and UPI IDs
 - Number row, a number pad, four key shapes, one shape per app if you like, and a resizable keyboard
 - A switch for every optional feature
+- **Updates inside the app**, with a card for every change, and setup in three numbered steps
+- Its own screens in Material 3 Expressive, light or dark, with a choice of accent colours
 - Plain Java with no libraries
 
-There is no swipe typing yet, and the layout is English only.
+Autocorrect, suggestions and swiping work in English letters only. The Devanagari layout types letters, and suggests words it has learned from you.
 
 ## Download
 
 Get the APK from [Releases](https://github.com/yashgumaste/rang-keyboard/releases). It needs Android 8.0 or later.
 
+## Updates
+
+From 3.0 on, Rang updates itself: open Settings, Updates. The first time, Android asks you to let Rang install apps. An update has to be signed with the same key as the version you have, and Rang checks that before it offers to install it.
+
 ## Colour reading
 
 Rang can guess an app's colours from its theme and icon. To match them exactly, turn on **Rang colour reading** in Android's Accessibility settings (Android 11 or later). When the keyboard opens, it takes a picture of the screen, works out a few colours from it and discards the picture. It can't read what is in text boxes.
+
+On Android 13 or later you may see **Restricted setting** when you turn it on, because Rang doesn't come from a store. Close the message, open App info for Rang, tap ⋮ at the top right and choose **Allow restricted settings**. Then turn it on in Accessibility. Rang's setup shows these steps too.
 
 Version 1 did this in a second app, Rang Colour Reader. Version 2 doesn't need it, so you can uninstall it.
 
 ## Privacy
 
-Rang has no internet permission, so nothing you type can leave the phone through it. What it learns is stored on the phone, never in password boxes or in private tabs that ask keyboards not to learn, and you can delete it in settings. Access to photos is only asked for if you switch on new screenshots in the clipboard.
+Rang uses the internet for one thing: getting its own updates from this repository. Once a day it asks GitHub for the latest release, and it downloads the new version when you tap Download. Android asks you before anything is installed. Rang sends nothing you type and nothing about you, although GitHub sees your IP address, as any website does. All of it is in [`Updater.java`](android/keyboard/java/com/rang/keyboard/Updater.java), and the daily check has a switch under Settings, Updates. Versions before 3.0 had no internet permission.
+
+Voice typing works through your phone: Rang asks for the microphone the first time you tap it, and your phone's speech service, usually Google's, turns the speech into text and may use the internet to do it. A setting asks it to work offline. What it learns is stored on the phone, never in password boxes or in private tabs that ask keyboards not to learn, and you can delete it in settings. Access to photos is only asked for if you switch on new screenshots in the clipboard.
 
 ## Build
 
@@ -39,7 +53,11 @@ The APK is written to `android/out/keyboard.apk`. If `android/rang.jks` does not
 
 The official signing key is not in this repository. Android won't install a build signed with a different key over an official one, so uninstall the official one first.
 
-`android/test/run.sh` checks autocorrect and colour reading on a desktop, without a phone.
+`android/test/run.sh` checks autocorrect, swiping, sums and colour reading on a desktop, without a phone.
+
+## Release
+
+Add the version to the top of `android/keyboard/assets/changelog.json`, one entry for each change, and raise `versionCode` and `versionName` in the manifest. The app shows these as What's new cards, and the release page is made from them too. If you use an icon that isn't in the app yet, run `android/tools/fonts.py`. Then run the Release workflow from the Actions tab.
 
 ## Prototype
 
