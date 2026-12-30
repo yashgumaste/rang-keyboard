@@ -66,6 +66,13 @@
      "sub": "Six to choose from",
      "text": "Pick another font for the letters on the keys. It is off until you turn it on under Keys.",
      "where": "look"
+    },
+    {
+     "icon": "hexagon",
+     "title": "A real honeycomb",
+     "sub": "Hexagons that lock together",
+     "text": "With the Honeycomb shape, every key is now a hexagon that fits tightly between its neighbours, with the number and emoji rows too. The rows sit half a key apart, so some keys have moved a little.",
+     "where": "look"
     }
    ]
   },

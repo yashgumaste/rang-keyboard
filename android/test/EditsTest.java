@@ -14,5 +14,10 @@ public class EditsTest {
     for(String[] rows:new String[][]{Engine.PAGES[0],Engine.PAGES[1],Engine.WITH_ROW[1],Engine.WITH_ROW[2],Engine.DEVA})for(boolean vary:new boolean[]{true,false})for(float gap:new float[]{0,300}){Engine.Pad p=Engine.pad(1000,360,rows,.7f,vary,null,null);int r=0;
       for(Engine.Site s:p.s){float x=s.x+(s.right?gap:0);is(s.k+" split",Engine.hit(p,x,s.y,gap).k,s.k);if(Math.abs(Engine.shut(p,x,s.y,gap)-s.x)>1){bad++;System.out.println("FAIL shut "+s.k);}if(s.right)r++;}
       if(gap>0){is("left hand t",Engine.hit(p,p.s.get(4).x+20,60,gap).k,p.s.get(4).k);if(rows==Engine.PAGES[0]){StringBuilder b=new StringBuilder();for(Engine.Site s:p.s)if(s.right)b.append(s.k);is("right half",b.toString(),"yuiophjklbnmback");}}}
+    // A honeycomb: every cell is found at its middle, and its six corners are shared with its neighbours.
+    for(String[] rows:new String[][]{Engine.PAGES[0],Engine.PAGES[1],Engine.PAGES[2],Engine.WITH_ROW[1],Engine.WITH_ROW[2],Engine.DEVA})for(float gap:new float[]{0,300}){Engine.Pad p=Engine.comb(1000,360,rows,0,null,null);StringBuilder all=new StringBuilder();
+      for(Engine.Site s:p.s){float x=s.x+(s.right?gap:0);is(s.k+" honeycomb",Engine.hit(p,x,s.y,gap).k,s.k);if(s.x>0&&Math.abs(Engine.shut(p,x,s.y,gap)-s.x)>1){bad++;System.out.println("FAIL honeycomb shut "+s.k);}if(s.k.length()==1)all.append(s.k);
+        if(s.k.length()==1&&gap==0){float v=120*Engine.POINT/2;for(float q:new float[]{-.9f,.9f}){is(s.k+" inside its point",Engine.hit(p,s.x,s.y+q*(60+v),0).k,s.y+q*(60+v)<0||s.y+q*(60+v)>360?Engine.hit(p,s.x,s.y+q*(60+v),0).k:s.k);}}}
+      is("honeycomb letters",all.toString(),rows[0]+rows[1]+rows[2]);}
     System.out.println(bad==0?"Edits: all right":"Edits: "+bad+" wrong");if(bad>0)System.exit(1);}
 }

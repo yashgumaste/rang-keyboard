@@ -16,7 +16,7 @@ final class KeyView extends View {
   private final Paint fill=new Paint(Paint.ANTI_ALIAS_FLAG),line=new Paint(Paint.ANTI_ALIAS_FLAG),tx=new Paint(Paint.ANTI_ALIAS_FLAG);
   private final List<K> keys=new ArrayList<>();private final List<Wave> waves=new ArrayList<>();private Engine.Pad live,base;
   /** Width of the keys and left edge of the keyboard, the gap between the halves when it is split, height of a letter row, and where the letters and the bottom row start. */
-  float pw,ox,gap,rh,ly,by;private final Map<Integer,T> ts=new LinkedHashMap<>();private final Handler h=new Handler(Looper.getMainLooper());
+  float pw,ox,gap,rh,ly,by;/** The width of a honeycomb cell and how far its points reach past the row, or 0 for other shapes. */private float cw,tip;/** The rows of a honeycomb that touch: where they do, and where the middles of the upper cells are. */private final List<float[]> seams=new ArrayList<>();private final Map<Integer,T> ts=new LinkedHashMap<>();private final Handler h=new Handler(Looper.getMainLooper());
   private static final float NUM=.8f;
 
   KeyView(Context c,Conf cf,Palette p,Out o){super(c);this.cf=cf;pal=p;out=o;d=getResources().getDisplayMetrics().density;line.setStyle(Paint.Style.STROKE);tx.setTextAlign(Paint.Align.CENTER);font();}
@@ -31,23 +31,34 @@ final class KeyView extends View {
   @Override protected void onSizeChanged(int w,int hh,int a,int b){build();}
 
   private String[] letters(){return deva&&(page==LETTERS||page==PAD)?Engine.DEVA:(cf.on(Sw.NUM)?Engine.WITH_ROW:Engine.PAGES)[page==PAD?0:page];}
-  void build(){int W=getWidth();if(W==0)return;rh=rowPx();float all=W*cf.width/100f;gap=cf.on(Sw.SPLIT)&&(page!=PAD||bar)?Edits.gap(all/d)*d:0;pw=all-gap;ox=cf.dock==0?0:cf.dock==2?W-all:(W-all)/2;keys.clear();waves.clear();float u=pw/10;
+  void build(){int W=getWidth();if(W==0)return;rh=rowPx();float all=W*cf.width/100f;gap=cf.on(Sw.SPLIT)&&(page!=PAD||bar)?Edits.gap(all/d)*d:0;pw=all-gap;ox=cf.dock==0?0:cf.dock==2?W-all:(W-all)/2;keys.clear();waves.clear();seams.clear();cw=tip=0;float u=pw/10;if(cf.shape==1&&page!=PAD&&!bar){comb();relive();if(page==LETTERS&&!deva)out.laid();return;}
     float nh=rh*NUM+2*d,th=cf.on(Sw.EDITS)?nh:0,eh=th+(cf.on(Sw.EMOROW)?nh:0);ly=eh+(cf.on(Sw.NUM)?nh:0);by=ly+rh*3+2*d;
     if(page==PAD&&!bar)pad();else{if(!bar){if(th>0)for(int i=0;i<6;i++)rect(Edits.ROW[i],i*pw/6,0,(i+1)*pw/6,th,.3f);if(eh>th)for(int i=0;i<emos.length;i++)rect("emo"+i,i*u,th,(i+1)*u,eh,0);if(ly>eh)for(int i=0;i<10;i++)rect(""+"1234567890".charAt(i),i*u,eh,(i+1)*u,ly,.15f);letterKeys();}bottom();}
     relive();if(page==LETTERS&&!deva&&base!=null)out.laid();}
-  private void letterKeys(){boolean vary=cf.vary();float H=rh*3;Engine.Pad z=Engine.pad(pw,H,letters(),cf.z,vary,null,null),ev=cf.shape==1?Engine.pad(pw,H,letters(),0,false,null,null):null;base=z;
+  /** Every key is a hexagon, or a few joined together, and all the rows lock into each other. */
+  private void comb(){String[] l=letters();int n=l[0].length();boolean num=cf.on(Sw.NUM),emo=cf.on(Sw.EMOROW),ed=cf.on(Sw.EDITS);cw=pw/(n+.5f);rh=(rowPx()*rows()+6*d)/(rows()+Engine.POINT);tip=rh*Engine.POINT/2;float nh=rh*NUM,y=d;
+    if(ed){for(int i=0;i<6;i++)rect(Edits.ROW[i],i*pw/6,0,(i+1)*pw/6,nh,.3f);y=nh;}y+=tip;
+    if(emo){float c=num?.5f:0;for(int i=0;i<emos.length;i++)cells("emo"+i,c+i,c+i+1,y,y+nh,0);y+=nh;seams.add(new float[]{y,c+.5f});}
+    if(num){float c=(n-10+1)/2;for(int i=0;i<10;i++)cells(""+"1234567890".charAt(i),c+i,c+i+1,y,y+nh,.15f);y+=nh;seams.add(new float[]{y,.5f});}
+    ly=y;by=y+rh*3;seams.add(new float[]{by,0});base=Engine.comb(pw,rh*3,l,cf.z,null,null);
+    for(Engine.Site s:base.s)if(!s.more){int r=(int)(s.y/rh);K k=cell(s.k,s.c0,s.c1,r==1?.5f:0,ly+r*rh,ly+(r+1)*rh,s.right?0:99,s.k.equals("shift")&&l[1].length()<n&&s.c1<2,false);k.f=!Engine.sized(s.k)?.3f:Engine.norm(s.k);}
+    String[] b=bottomKeys();float x=0;for(int i=0;i<b.length;i++){float w=b[i].equals("page")?2:b[i].equals("space")?n-b.length:b[i].equals("enter")?1.5f:1;cells(b[i],x,x+w,by,by+rh,.35f);x+=w;}}
+  private void cells(String n,float c0,float c1,float t,float b,float f){float mid=c0>Math.floor(c0)?0:.5f;K k=cell(n,c0,c1,mid,t,b,(int)(pw/cw/2)+.5f-mid,false,t==by);k.f=f;RectF r=new RectF();k.p.computeBounds(r,true);k.hit=new RectF(r.left,seams.isEmpty()?t-tip:t,r.right,b);}
+  private K cell(String n,float c0,float c1,float mid,float t,float b,float seam,boolean evenT,boolean evenB){K k=new K();k.k=n;List<float[]> q=Engine.hexes(c0,c1,mid,cw,t,b,tip,seam,gap,evenT,evenB);k.p=Engine.soft(Engine.inset(q,1.4f*d),5*d);RectF r=new RectF();k.p.computeBounds(r,true);k.x=r.centerX();k.y=(t+b)/2;keys.add(k);return k;}
+  private void letterKeys(){boolean vary=cf.vary();float H=rh*3;Engine.Pad z=Engine.pad(pw,H,letters(),cf.z,vary,null,null);base=z;
     for(int i=0;i<z.s.size();i++){Engine.Site s=z.s.get(i);boolean fn=s.k.equals("shift")||s.k.equals("back");K k=new K();k.k=s.k;k.x=s.x;k.y=s.y+ly;k.f=!Engine.sized(s.k)?.3f:Engine.norm(s.k);
-      if(cf.shape==0)k.p=Engine.soft(Engine.cell(z,s,2.6f*d,1.32f),13*d);else if(cf.shape==1)k.p=Engine.soft(Engine.cell(ev,ev.s.get(i),2.4f*d,1.16f),4*d);
+      if(cf.shape==0)k.p=Engine.soft(Engine.cell(z,s,2.6f*d,1.32f),13*d);
       else if(cf.shape==2){float r=fn?Math.min(s.hw*.82f,rh*.4f):Math.min(s.hw*1.1f,rh*.47f)*(!Engine.sized(s.k)?.9f:.8f+.2f*k.f)-d;k.p=new Path();k.p.addCircle(s.x,s.y,r,Path.Direction.CW);}
       else{k.p=new Path();float w=s.hw-2.6f*d,t=rh/2-4*d;k.p.addRoundRect(s.x-w,s.y-t,s.x+w,s.y+t,9*d,9*d,Path.Direction.CW);}
       float g=s.right?gap:0;k.p.offset(g,ly);k.x+=g;keys.add(k);}}
   /** On a split keyboard, a key across the middle, such as space, covers the gap too. */
   private void rect(String n,float l,float t,float r,float b,float f){if(l>=pw/2-1)l+=gap;if(r>pw/2+1)r+=gap;K k=new K();k.k=n;k.hit=new RectF(l,t,r,b);k.x=(l+r)/2;k.y=(t+b)/2;k.f=f;float gx=2.6f*d,gy=Math.min(4*d,(b-t)*.09f),h=(b-t)/2-gy,w=(r-l)/2-gx;
     float c=cf.shape==3?9*d:cf.shape==1?7*d:cf.shape==2?h:Math.min(h,18*d);c=Math.min(c,Math.min(w,h));k.p=new Path();k.p.addRoundRect(l+gx,t+gy,r-gx,b-gy,c,c,Path.Direction.CW);keys.add(k);}
-  private void bottom(){String[] n;float[] w;boolean emo=cf.on(Sw.EMOJI);
+  private String[] bottomKeys(){if(page!=LETTERS)return new String[]{"page","pad",",","space",".","enter"};List<String> l=new ArrayList<>();l.add("page");if(cf.on(Sw.EMOJI))l.add("emoji");if(cf.on(Sw.DEVA))l.add("lang");Collections.addAll(l,",","space",".","enter");return l.toArray(new String[0]);}
+  private void bottom(){String[] n;float[] w;
     if(bar){n=new String[]{"page","abc","space","back"};w=new float[]{1.4f,1,6.1f,1.5f};}
-    else if(page!=LETTERS){n=new String[]{"page","pad",",","space",".","enter"};w=new float[]{1.4f,1,1,4.1f,1,1.5f};}
-    else{List<String> l=new ArrayList<>();l.add("page");if(emo)l.add("emoji");if(cf.on(Sw.DEVA))l.add("lang");Collections.addAll(l,",","space",".","enter");n=l.toArray(new String[0]);w=new float[n.length];for(int i=0;i<w.length;i++)w[i]=n[i].equals("page")?1.4f:n[i].equals("enter")?1.5f:n[i].equals("space")?10.1f-w.length:1;}
+    else if(page!=LETTERS){n=bottomKeys();w=new float[]{1.4f,1,1,4.1f,1,1.5f};}
+    else{n=bottomKeys();w=new float[n.length];for(int i=0;i<w.length;i++)w[i]=n[i].equals("page")?1.4f:n[i].equals("enter")?1.5f:n[i].equals("space")?10.1f-w.length:1;}
     float x=0,u=pw/10,b=by+rh;for(int i=0;i<n.length;i++){rect(n[i],x,by,x+w[i]*u,b,.35f);K k=keys.get(keys.size()-1);if(cf.shape==0||cf.shape==2){RectF q=new RectF(k.hit.left+2.6f*d,by+4*d,k.hit.right-2.6f*d,b-4*d);float r=Math.min(q.width(),q.height())/2;k.p=new Path();k.p.addRoundRect(q,r,r,Path.Direction.CW);}x+=w[i]*u;}}
   /** The number pad: signs on the left, digits in the middle, like the one people know from Gboard. */
   private void pad(){float u=pw/10,a=1.7f*u,c=2.2f*u,r=by/3,x=a+3*c;String s=phone?"+*#-":"+-*/";
@@ -56,7 +67,7 @@ final class KeyView extends View {
     rect("%",x,0,pw,r,0);rect("space",x,r,pw,2*r,0);rect("back",x,2*r,pw,3*r,.3f);
     float b=by+rh;rect("page",0,by,a,b,.3f);rect(",",a,by,a+c/2,b,0);rect("sym",a+c/2,by,a+c,b,0);rect("0",a+c,by,a+2*c,b,.8f);rect(phone?"(":"=",a+2*c,by,a+2.5f*c,b,0);rect(phone?")":".",a+2.5f*c,by,x,b,0);rect("enter",x,by,pw,b,.3f);}
   /** Rebuilds the touch zones, which shift with the letters likely to come next and with where you usually touch. */
-  void relive(){if(getWidth()==0)return;live=Engine.pad(pw,rh*3,letters(),cf.z,cf.vary(),page==LETTERS?out.next():null,page==LETTERS?out.touch():null);invalidate();}
+  void relive(){if(getWidth()==0)return;int[] nx=page==LETTERS?out.next():null;float[][] to=page==LETTERS?out.touch():null;live=tip>0?Engine.comb(pw,rh*3,letters(),cf.z,nx,to):Engine.pad(pw,rh*3,letters(),cf.z,cf.vary(),nx,to);invalidate();}
   /** The middle of every letter, in key widths and row heights. */
   float[][] middles(){float[][] o=new float[26][];if(base!=null&&page==LETTERS)for(Engine.Site s:base.s){int l=Engine.li(s.k);if(l>=0)o[l]=new float[]{s.x/(pw/10),s.y/rh};}return o;}
 
@@ -126,7 +137,8 @@ final class KeyView extends View {
   /** Says above backspace what lifting the finger will do. */
   private void sure(Canvas c,K k){if(k==null)return;String s="Delete all";tx.setTextSize(15*d);float w=tx.measureText(s)/2+16*d,x=Math.min(wide()-w-4*d,k.x),y=Math.max(k.y-rh*1.3f,20*d);fill.setColor(pal.ac);c.drawRoundRect(x-w,y-20*d,x+w,y+20*d,20*d,20*d,fill);text(c,s,x,y,15*d,pal.on);}
 
-  private String find(float x,float y){x=Math.max(0,Math.min(wide()-1,x-ox));y=Math.max(0,Math.min(getHeight()-1,y));if(!bar&&page!=PAD&&y>=ly&&y<by)return Engine.hit(live,x,Math.min(rh*3-1,y-ly),gap).k;
+  private String find(float x,float y){x=Math.max(0,Math.min(wide()-1,x-ox));y=Math.max(0,Math.min(getHeight()-1,y));for(float[] s:seams)if(Math.abs(y-s[0])<=tip){float q=(x>wide()/2?x-gap:x)/cw-s[1],at=s[0]+tip*(1-4*Math.abs(q-Math.round(q)));y=y<at?Math.min(y,s[0]-1):Math.max(y,s[0]+1);break;}
+    if(!bar&&page!=PAD&&y>=ly&&y<by)return Engine.hit(live,x,Math.min(rh*3-1,y-ly),gap).k;
     K b=null;float m=Float.MAX_VALUE;for(K k:keys){if(k.hit==null)continue;float dx=Math.max(0,Math.max(k.hit.left-x,x-k.hit.right)),dy=Math.max(0,Math.max(k.hit.top-y,y-k.hit.bottom)),q=dx*dx+dy*dy;if(q<m){m=q;b=k;}}return b==null?"space":b.k;}
   private K key(String n){for(K k:keys)if(k.k.equals(n))return k;return null;}
   private final Runnable rep=new Runnable(){public void run(){out.repeatBack();h.postDelayed(this,52);}};private Runnable hold;
