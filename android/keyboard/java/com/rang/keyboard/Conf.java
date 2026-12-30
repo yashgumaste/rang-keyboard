@@ -25,9 +25,11 @@ final class Conf {
   static float dim(SharedPreferences p,int hour){return Sw.DIM.on(p)&&Edits.night(p.getInt("dimFrom",DIM_FROM),p.getInt("dimTo",DIM_TO),hour)?p.getInt("dimBy",DIM_BY)/100f:0;}
   /** Rang learns and keeps nothing while this is on. */
   static boolean incognito(SharedPreferences p){return Sw.INCOG.on(p)&&p.getBoolean("incogOn",false);}
-  static final String[] FONTS={"Rang","Condensed","Serif","Typewriter","Casual","Cursive"};private static final String[] FAMILY={null,"sans-serif-condensed","serif","monospace","casual","cursive"};
+  static final String[] FONTS={"Rang","Condensed","Serif","Typewriter","Casual","Cursive"};private static final String[] FACE={"bold","key-cond","key-serif","key-type","key-casual","key-cursive"};
+  /** Fonts that come with Rang. Many phones put their own font in place of Android's serif, cursive and so on. */
+  static android.graphics.Typeface face(Context c,int i){return Look.face(c,FACE[Math.max(0,Math.min(FACE.length-1,i))]);}
   /** The letters on the keys. */
-  static android.graphics.Typeface font(Context c){SharedPreferences p=sp(c);int i=Sw.FONT.on(p)?Math.max(0,Math.min(FAMILY.length-1,p.getInt("keyFont",0))):-1;return i<0?android.graphics.Typeface.create("sans-serif-medium",0):i==0?Look.face(c,"bold"):android.graphics.Typeface.create(FAMILY[i],i==3||i==4?1:0);}
+  static android.graphics.Typeface font(Context c){SharedPreferences p=sp(c);return Sw.FONT.on(p)?face(c,p.getInt("keyFont",0)):android.graphics.Typeface.create("sans-serif-medium",0);}
   final int style,row,width,dock,press;final float z;int shape;private final int all;private final java.util.EnumMap<Sw,Boolean> sw=new java.util.EnumMap<>(Sw.class);
   Conf(SharedPreferences p){this(p,p.getInt("row",54),p.getInt("width",100),p.getInt("dock",1));}
   /** The settings with a size that is still being dragged, so not saved yet. */
