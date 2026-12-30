@@ -1,6 +1,19 @@
 {
  "releases": [
   {
+   "version": "3.2.1",
+   "date": "2026-12-30",
+   "items": [
+    {
+     "icon": "touch_app",
+     "title": "Hold symbols stay inside their keys",
+     "sub": "On every key shape",
+     "text": "The small symbol you get by holding a letter sat on the edge of some keys, such as K, L and A, or touched the letter. It now follows the outline of each key and keeps clear of the letter.",
+     "where": "layout"
+    }
+   ]
+  },
+  {
    "version": "3.2",
    "date": "2026-12-30",
    "items": [
