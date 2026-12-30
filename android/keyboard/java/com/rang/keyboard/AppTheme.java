@@ -22,10 +22,16 @@ final class AppTheme {
   String words(){switch(how){case YOURS:return"Chosen by you";case FRESH:return"Read from the screen just now";case GUESS:return"Guessed from the app's theme and icon";
       default:if(at==0)return"Saved by version 1";long m=(System.currentTimeMillis()-at)/60000;return"Read from the screen "+(m<2?"just now":m<60?m+" minutes ago":m<120?"an hour ago":m<48*60?m/60+" hours ago":m/1440+" days ago");}}
 
-  /** Kinds are "saw", read from the screen, and "set", chosen by you. Each is kept once for day and once for night. */
-  private static boolean kind(String k,String kind){return k.startsWith(kind+"D:")||k.startsWith(kind+"N:");}
-  static boolean any(SharedPreferences sp,String kind){for(String k:sp.getAll().keySet())if(kind(k,kind))return true;return false;}
-  static void forget(SharedPreferences sp,String... kinds){SharedPreferences.Editor e=sp.edit();for(String k:sp.getAll().keySet())for(String x:kinds)if(kind(k,x))e.remove(k);e.apply();}
+  /** Everything kept for one app: colours read from the screen, colours you chose, key shape, whether to read colours there, and whether it blocks screenshots.
+   *  The first OWN of these are your own choices. A new setting for each app belongs in this list, so that forgetting an app clears it. */
+  private static final String[] KEPT={"setD:","setN:","shape:","noRead:","sawD:","sawN:","blocks:"};private static final int OWN=4;
+  static boolean own(SharedPreferences sp,String pkg){for(int i=0;i<OWN;i++)if(sp.contains(KEPT[i]+pkg))return true;return false;}
+  /** The app a setting belongs to, or null. */
+  private static String owner(String k){for(String x:KEPT)if(k.startsWith(x))return k.substring(x.length());return null;}
+  /** Every app something is kept for, on the list or not. */
+  static Set<String> known(SharedPreferences sp){Set<String> l=new LinkedHashSet<>(apps(sp));for(String k:sp.getAll().keySet()){String a=owner(k);if(a!=null)l.add(a);}return l;}
+  /** Forgets these apps completely, also that you have typed in them. */
+  static void forget(SharedPreferences sp,Collection<String> pkgs){SharedPreferences.Editor e=sp.edit();for(String a:pkgs)for(String x:KEPT)if(sp.contains(x+a))e.remove(x+a);List<String> l=apps(sp);l.removeAll(pkgs);e.putString("apps",String.join(",",l)).apply();}
 
   /** Apps you have typed in, newest first, for the list in settings. */
   static List<String> apps(SharedPreferences sp){String s=sp.getString("apps","");return s.isEmpty()?new ArrayList<>():new ArrayList<>(Arrays.asList(s.split(",")));}

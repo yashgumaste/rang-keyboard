@@ -1,6 +1,19 @@
 {
  "releases": [
   {
+   "version": "3.2.3",
+   "date": "2026-12-30",
+   "items": [
+    {
+     "icon": "delete",
+     "title": "Forget apps completely",
+     "sub": "All at once, or one app",
+     "text": "Forget all apps, under Colours, now clears the list and everything Rang remembers for each app: its colours, key shape and whether to read colours there. You can keep the apps you changed yourself. Each app's page has Forget this app. An app comes back to the list when you type in it.",
+     "where": "colours"
+    }
+   ]
+  },
+  {
    "version": "3.2.2",
    "date": "2026-12-30",
    "items": [
