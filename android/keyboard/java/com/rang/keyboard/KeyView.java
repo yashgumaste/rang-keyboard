@@ -6,7 +6,7 @@ final class KeyView extends View {
   /** x and y say where a letter was touched, in key widths and row heights from the top left letter's corner. */
   interface Out{void key(String k,float x,float y);void repeatBack();void digit(String d);void cursor(int n);void pick();void settings();int[] next();float[][] touch();/** The letter keys have new places. */void laid();boolean swipes();/** A swipe across letters, in key widths and row heights. tall is a row in key widths. */void glide(float[] x,float[] y,int n,float tall);}
   static final int LETTERS=0,SYMBOLS=1,MORE=2,PAD=3;
-  private static final class K{String k;Path p;float x,y,f;RectF hit;}
+  private static final class K{String k;Path p;float x,y,f;RectF hit;/** Where the sign for holding goes, and what that was worked out for. */float hx,hy,/** The size of that sign, and the middle and size of the letter below it. */hz,ty,tz;String hs;}
   private static final class T{String k;float x0,y0,x,y;boolean done,glide,may;/** What holding the key typed. */String held;}
   private static final class Wave{K k;float x,y;long at;}
   final Out out;final float d;Conf cf;Palette pal;int page,shift;String enter=Icon.ENTER;
@@ -78,8 +78,29 @@ final class KeyView extends View {
       case"page":text(c,page==LETTERS||bar?"?123":deva?"कखग":"ABC",k.x,k.y,14.5f*d,t);break;
       case"space":if(page==PAD&&!bar)Icon.draw(c,Icon.SPACE,k.x,k.y,is,t,false);else text(c,"rang",k.x,k.y,14*d,Palette.mix(t,col,.3f));break;
       case",":if(page==LETTERS){Icon.gear(c,k.x,k.y-11*d,11*d,Palette.mix(t,col,.25f),col);text(c,",",k.x,k.y+4*d,fs,t);break;}
-      default:boolean v=cf.vary()&&Engine.sized(k.k),small=page!=PAD&&k.hit!=null&&k.hit.bottom<=ly;if(k.k.startsWith("emo")&&k.k.length()==4){text(c,emos[k.k.charAt(3)-'0'],k.x,k.y,Math.min(21*d,rh*NUM*.5f),0xff000000);break;}String s=small?null:second(k.k);if(s!=null&&s.equals(label(k.k)))s=null;if(s!=null){float sc=Math.max(.75f,Math.min(1,rh/(50*d)));RectF b=new RectF();k.p.computeBounds(b,true);text(c,s,Math.min(k.x+rh*.18f,b.right-8f*d*sc),b.top+12f*d*sc,(deva?12:10.5f)*d*sc,Palette.mix(t,col,.3f));}
-        boolean dv=deva&&page==LETTERS&&v;text(c,label(k.k),k.x,k.y+(dv?3.5f*d:0),dv?fs*(.76f+.14f*k.f):page==PAD&&Character.isDigit(k.k.charAt(0))?fs*1.05f:small?fs*.82f:page==PAD?fs*.85f:fs*(v?.86f+.2f*k.f:1),t);}}
+      default:boolean v=cf.vary()&&Engine.sized(k.k),small=page!=PAD&&k.hit!=null&&k.hit.bottom<=ly;if(k.k.startsWith("emo")&&k.k.length()==4){text(c,emos[k.k.charAt(3)-'0'],k.x,k.y,Math.min(21*d,rh*NUM*.5f),0xff000000);break;}boolean dv=deva&&page==LETTERS&&v;float y=k.y+(dv?3.5f*d:0),ls=dv?fs*(.76f+.14f*k.f):page==PAD&&Character.isDigit(k.k.charAt(0))?fs*1.05f:small?fs*.82f:page==PAD?fs*.85f:fs*(v?.86f+.2f*k.f:1);
+        String s=small?null:second(k.k);if(s!=null&&s.equals(label(k.k)))s=null;if(s!=null){float hs=(deva?12:10.5f)*d*Math.max(.75f,Math.min(1,rh/(50*d)));place(k,s,hs,ls,y);y=k.ty;ls=k.tz;text(c,s,k.hx,k.hy,k.hz,Palette.mix(t,col,.3f));}
+        text(c,label(k.k),k.x,y,ls,t);}}
+  /** The box the ink of s fills when text() draws it at 0, 0. */
+  private RectF ink(String s,float size){Rect r=new Rect();tx.setTextSize(size);tx.getTextBounds(s,0,s.length(),r);RectF b=new RectF(r);float m=(tx.ascent()+tx.descent())/2,w=tx.measureText(s)/2;b.offset(-w,-m);return b;}
+  /** Finds the spot for the sign s that is nearest the top right, inside the outline the key really has and clear of its letter. A bubble has no corner to spare, so there the sign sits above its letter and both are sized to the bubble. */
+  private void place(K k,String s,float size,float ls,float y){String l=deva?label(k.k):k.k.toUpperCase(Locale.ENGLISH);if((s+l).equals(k.hs))return;k.hs=s+l;k.hz=size;k.ty=y;k.tz=ls;RectF o=new RectF();k.p.computeBounds(o,true);
+    if(cf.shape==2&&k.hit==null){float r=o.height()/2;k.hx=k.x;k.hz=Math.min(size,r*.62f);k.hy=k.y-r*.56f;k.ty=k.y+r*(deva?.3f:.24f);k.tz=Math.min(ls,r*(deva?1:1.15f));return;}
+    float[] q=k.p.approximate(.3f*d);int n=q.length/3,m=0;
+    // Keys bulge outwards everywhere, so a box is inside when it is on the inner side of every edge. Each edge is a direction pointing in, and where it lies.
+    float[] ex=new float[n],ey=new float[n],ec=new float[n];float mx=o.centerX(),my=o.centerY();
+    for(int i=0;i<n;i++){int j=(i+1)%n;float x0=q[i*3+1],y0=q[i*3+2],nx=y0-q[j*3+2],ny=q[j*3+1]-x0,g=(float)Math.hypot(nx,ny);if(g<.01f)continue;nx/=g;ny/=g;if(nx*(mx-x0)+ny*(my-y0)<0){nx=-nx;ny=-ny;}ex[m]=nx;ey[m]=ny;ec[m++]=nx*x0+ny*y0;}
+    // Short rows can lack the height for both. Then the letter goes down and both shrink, step by step, until they fit.
+    float most=Float.MAX_VALUE;for(int t=0;t<=6&&most>1.5f*d;t++){float fit=1-.04f*t;RectF a=ink(l,ls*fit),b=ink(s,size*fit);a.offset(k.x,y+t*d);
+      float[] eb=new float[m];float low=2*d;for(int i=0;i<m;i++){eb[i]=ec[i]-reach(b,ex[i],ey[i]);low=Math.min(low,reach(a,ex[i],ey[i])-ec[i]);}
+      float sc=size/((deva?12:10.5f)*d),px=Math.min(k.x+rh*.18f,o.right-8*d*sc),py=o.top+12*d*sc,best=Float.MAX_VALUE,bu=px,bv=py,miss=0;
+      for(float v=o.top;v<o.bottom;v+=d)for(float u=o.left;u<o.right;u+=d){float in=Float.MAX_VALUE;for(int i=0;i<m;i++)in=Math.min(in,ex[i]*u+ey[i]*v-eb[i]);
+        float dx=Math.max(0,Math.max(a.left-u-b.right,u+b.left-a.right)),dy=Math.max(0,Math.max(a.top-v-b.bottom,v+b.top-a.bottom)),off=Math.max(0,4*d-in)+Math.max(0,2*d-(float)Math.hypot(dx,dy));
+        // Up and down counts double, to keep the signs of a row level.
+        float cost=(float)Math.hypot(u-px,2*(v-py))+12*off;if(cost<best){best=cost;bu=u;bv=v;miss=off;}}
+      if(t>0)miss+=2*d-low;if(miss<most){most=miss;k.hx=bu;k.hy=bv;k.hz=size*fit;k.ty=y+t*d;k.tz=ls*fit;}}}
+  /** How far the box reaches towards an edge, measured along the direction that points away from it. */
+  private static float reach(RectF b,float x,float y){return Math.min(x*b.left,x*b.right)+Math.min(y*b.top,y*b.bottom);}
   /** A press spreads out from the finger and fades. */
   private void wave(Canvas c,K k,long now){for(Iterator<Wave> i=waves.iterator();i.hasNext();){Wave w=i.next();if(w.k!=k)continue;float t=(now-w.at)/380f;if(t>=1){i.remove();continue;}RectF b=new RectF();k.p.computeBounds(b,true);float far=(float)Math.hypot(Math.max(w.x-b.left,b.right-w.x),Math.max(w.y-b.top,b.bottom-w.y)),g=1-(1-t)*(1-t);
       c.save();c.clipPath(k.p);fill.setColor(pal.ink);fill.setAlpha(Math.round(70*(1-t)));c.drawCircle(w.x,w.y,far*(.2f+.8f*g),fill);fill.setAlpha(255);c.restore();}}
