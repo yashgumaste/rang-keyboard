@@ -1,6 +1,18 @@
 {
  "releases": [
   {
+   "version": "3.1.1",
+   "date": "2026-12-30",
+   "items": [
+    {
+     "icon": "contrast",
+     "title": "Matching letters",
+     "sub": "One letter colour on the whole keyboard",
+     "text": "In some apps a few keys had black letters while the rest had white ones. Now they all match, and the key colours adjust so that every letter is easy to read. Enter, and Shift when it is on, can still differ because they have their own colour."
+    }
+   ]
+  },
+  {
    "version": "3.1",
    "date": "2026-12-30",
    "items": [
