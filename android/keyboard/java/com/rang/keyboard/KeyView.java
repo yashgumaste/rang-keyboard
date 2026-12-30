@@ -63,9 +63,9 @@ final class KeyView extends View {
   private void text(Canvas c,String s,float x,float y,float size,int col){tx.setTextSize(size);tx.setColor(col);c.drawText(s,x,y-(tx.ascent()+tx.descent())/2,tx);}
 
   @Override protected void onDraw(Canvas c){if(live==null)return;c.save();c.translate(ox,0);float fs=Math.min(25*d,Math.min(pw/10*.6f,rh*.46f));long now=SystemClock.uptimeMillis();
-    for(K k:keys){boolean up=k.k.equals("shift")&&shift>0&&page==LETTERS,en=k.k.equals("enter");int col=en?pal.send:up?pal.ac:fn(k.k)?pal.fn:pal.key(k.f);boolean dn=false;for(T t:ts.values())if(t.k.equals(k.k))dn=true;if(dn)col=Palette.mix(col,pal.ink,cf.on(Sw.RIPPLE)?.1f:.22f);
+    for(K k:keys){boolean up=k.k.equals("shift")&&shift>0&&page==LETTERS,en=k.k.equals("enter");int col=en?pal.send:up?pal.ac:fn(k.k)?pal.fn:pal.key(k.f);boolean dn=false;for(T t:ts.values())if(t.k.equals(k.k))dn=true;int ink=en||up?pal.over(col):pal.text;if(dn)col=Palette.mix(col,pal.ink,cf.on(Sw.RIPPLE)?.1f:.22f);
       fill.setColor(col);c.drawPath(k.p,fill);boolean soft=pal.st==Palette.EDGED;if(soft||pal.st==Palette.LINE&&!up&&!en){line.setColor(pal.edge);line.setStrokeWidth(soft?1.2f*d:(1.2f+1.1f*k.f)*d);line.setPathEffect(null);c.drawPath(k.p,line);}
-      wave(c,k,now);face(c,k,Palette.read(col,pal.ac),col,fs);}
+      wave(c,k,now);face(c,k,ink,col,fs);}
     if(cf.on(Sw.ZONES)&&!bar&&page!=PAD)zones(c);
     if(cf.on(Sw.POPS))for(T t:ts.values())if(t.k.length()==1&&(!t.done||t.held!=null)&&page!=PAD)for(K k:keys)if(k.k.equals(t.k)){pop(c,k,t.held!=null?t.held:label(k.k));break;}
     for(T t:ts.values())if(t.glide&&cf.on(Sw.TRAIL)){trail(c,now);postInvalidateOnAnimation();}
