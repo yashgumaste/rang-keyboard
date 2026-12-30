@@ -1,6 +1,19 @@
 {
  "releases": [
   {
+   "version": "3.2.4",
+   "date": "2026-12-30",
+   "items": [
+    {
+     "icon": "keyboard",
+     "title": "Try the keyboard as in any app",
+     "sub": "And watch it change as you choose",
+     "text": "Open an app under Colours and tap the keyboard button. The keyboard now wears that app's saved colours and key shape, and changes as you choose others. It takes no picture for this.",
+     "where": "colours"
+    }
+   ]
+  },
+  {
    "version": "3.2.3",
    "date": "2026-12-30",
    "items": [
