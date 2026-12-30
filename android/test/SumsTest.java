@@ -12,6 +12,6 @@ public class SumsTest {
     String[] full={"ा","आ","ि","इ","ी","ई","ु","उ","ू","ऊ","े","ए","ै","ऐ","ो","ओ","ौ","औ","ृ","ऋ","ॉ","ऑ","्","अ","क","क","ं","ं"},up={"क","ख","र","ऱ","ल","ळ","स","श","य","ष","म","ण","च","छ","ट","ठ","ह","ङ","त","थ","व","\u093c","न","ञ","ज","झ","ड","ढ","द","ध","ग","घ","ब","भ","प","फ","ं","ँ","ॉ","ॅ","ृ","ः"};
     for(int i=0;i<full.length;i+=2)if(!Engine.full(full[i]).equals(full[i+1])){bad++;System.out.println("FAIL full "+full[i]);}
     for(int i=0;i<up.length;i+=2)if(!Engine.up(up[i]).equals(up[i+1])){bad++;System.out.println("FAIL up "+up[i]+" "+Engine.up(up[i]));}
-    Engine.Pad p=Engine.pad(1000,450,Engine.DEVA,.7f,true,null,null);for(Engine.Site s:p.s)if(!Engine.hit(p,s.x,s.y).k.equals(s.k)||s.hw<30){bad++;System.out.println("FAIL key "+s.k+" "+s.hw);}
+    Engine.Pad p=Engine.pad(1000,450,Engine.DEVA,.7f,true,null,null);for(Engine.Site s:p.s)if(!Engine.hit(p,s.x,s.y,0).k.equals(s.k)||s.hw<30){bad++;System.out.println("FAIL key "+s.k+" "+s.hw);}
     System.out.println(bad==0?"sums and Devanagari passed":bad+" failed");System.exit(bad==0?0:1);}
 }

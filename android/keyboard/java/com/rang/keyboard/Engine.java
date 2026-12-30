@@ -21,7 +21,7 @@ final class Engine {
   static boolean joins(char c){return c>='\u0915'&&c<='\u0939'||c=='\u093c'||c>='\u0958'&&c<='\u095f';}
   /** A letter whose key grows with how common it is. */
   static boolean sized(String k){return li(k)>=0||di(k)>=0;}
-  static final class Site{String k;float x,y,hw,a;Site(String k,float x,float y,float hw,float a){this.k=k;this.x=x;this.y=y;this.hw=hw;this.a=a;}}
+  static final class Site{String k;float x,y,hw,a;/** On the right half of a split keyboard. */boolean right;Site(String k,float x,float y,float hw,float a){this.k=k;this.x=x;this.y=y;this.hw=hw;this.a=a;}}
   static final class Pad{final List<Site> s=new ArrayList<>();float w,h,m;}
   /** The sign typed by holding each letter, in the places people know from Gboard. */
   private static final String[] SIGNS={"%\\|=[]<>{}","@#₹_&-+()","*\"':;!?"};
@@ -37,9 +37,13 @@ final class Engine {
       if(r==2)p.s.add(new Site("shift",edge/2*u,y,edge/2*u,edge*.4f*u));
       for(int i=0;i<n;i++){String c=""+row.charAt(i);float w=(vary?grow(c,st):1)*k*u,a=vary?w/2:u/2*grow(c,st);int l=li(c);
         if(next!=null&&l>=0)a*=1+st*.26f*(next[l]/9f-.33f);p.s.add(new Site(c,x+w/2+(touch!=null&&l>=0?touch[l][0]*u:0),y+(touch!=null&&l>=0?touch[l][1]*h:0),w/2,a));x+=w;}
-      if(r==2)p.s.add(new Site("back",W-edge/2*u,y,edge/2*u,edge*.4f*u));}
+      if(r==2){Site b=new Site("back",W-edge/2*u,y,edge/2*u,edge*.4f*u);b.right=true;p.s.add(b);}
+      for(int i=(n+1)/2,at=p.s.size()-n-(r==2?1:0);i<n;i++)p.s.get(at+i).right=true;}
     return p;}
-  static Site hit(Pad p,float x,float y){Site b=null;float m=Float.MAX_VALUE;for(Site s:p.s){float d=(x-s.x)*(x-s.x)+p.m*(y-s.y)*(y-s.y)-s.a*s.a;if(d<m){m=d;b=s;}}return b;}
+  /** gap: how far the right half has moved away from the left one. */
+  static Site hit(Pad p,float x,float y,float gap){Site b=null;float m=Float.MAX_VALUE;for(Site s:p.s){float q=s.right?x-gap:x,d=(q-s.x)*(q-s.x)+p.m*(y-s.y)*(y-s.y)-s.a*s.a;if(d<m){m=d;b=s;}}return b;}
+  /** Where x would be if the halves were together. In the gap it is the edge between them. */
+  static float shut(Pad p,float x,float y,float gap){if(gap<=0)return x;float e=0,row=Math.max(0,Math.min(2,(float)Math.floor(y/(p.h/3))));for(Site s:p.s)if(!s.right&&Math.abs(s.y-p.h/3*(row+.5f))<p.h/6)e=Math.max(e,s.x+s.hw);return x<=e?x:x>=e+gap?x-gap:e;}
   static List<float[]> cell(Pad p,Site s,float gap,float cap){
     float l=Math.max(gap,s.x-s.hw*cap+gap),r=Math.min(p.w-gap,s.x+s.hw*cap-gap),v=cap<9?p.h*.215f:p.h,t=Math.max(gap,s.y-v),b=Math.min(p.h-gap,s.y+v);
     List<float[]> P=new ArrayList<>(Arrays.asList(new float[]{l,t},new float[]{r,t},new float[]{r,b},new float[]{l,b}));

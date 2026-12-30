@@ -1,6 +1,75 @@
 {
  "releases": [
   {
+   "version": "4.0",
+   "date": "2026-12-30",
+   "items": [
+    {
+     "icon": "domino_mask",
+     "title": "Incognito",
+     "sub": "Type without Rang learning anything",
+     "text": "Tap the mask above the keys. Until you tap it again, Rang doesn't learn your words, touches or emojis, keeps nothing you copy in its clipboard, and doesn't remember which apps you type in. The mask stays lit and the space bar says incognito.",
+     "where": "incognito"
+    },
+    {
+     "icon": "backspace",
+     "title": "Swipe on backspace",
+     "sub": "For a word, or everything",
+     "text": "Swipe left on backspace to delete a word, and keep going for more. Swipe up to delete everything in the text box. Undo shows above the keys. Both are off until you turn them on under Gestures.",
+     "where": "gestures"
+    },
+    {
+     "icon": "space_bar",
+     "title": "More on the space bar",
+     "sub": "Select text, or type with one hand",
+     "text": "Slide on the space bar, then move your finger up a row and keep sliding to select text. Or flick it left or right to move the keyboard to one hand. Both are off until you turn them on under Gestures.",
+     "where": "gestures"
+    },
+    {
+     "icon": "content_copy",
+     "title": "Edit buttons",
+     "sub": "Undo, redo, select all, cut, copy, paste",
+     "text": "An extra row above the keys for editing. It is off until you turn it on under Layout.",
+     "where": "layout"
+    },
+    {
+     "icon": "dark_mode",
+     "title": "Dimmer at night",
+     "sub": "At the hours you choose",
+     "text": "The keyboard keeps each app's colours but makes them darker between the hours you set. It is off until you turn it on under Colours.",
+     "where": "colours"
+    },
+    {
+     "icon": "block",
+     "title": "Block words",
+     "sub": "Suggestions you never want to see",
+     "text": "Hold a suggestion to stop it from coming back, or add words to a list. Rang then never suggests them or corrects to them. It is off until you turn it on under Typing.",
+     "where": "typing"
+    },
+    {
+     "icon": "splitscreen_left",
+     "title": "Split keyboard",
+     "sub": "For wide screens",
+     "text": "Puts half the keys at each side when a phone is on its side, and on tablets and open foldables. It is off until you turn it on under Layout.",
+     "where": "layout"
+    },
+    {
+     "icon": "bar_chart",
+     "title": "Typing stats",
+     "sub": "Your speed and accuracy",
+     "text": "See your words a minute, how often you get letters right first time and how many words were corrected. Only totals are kept, on this phone. It is off until you turn it on under Typing.",
+     "where": "typing"
+    },
+    {
+     "icon": "text_fields",
+     "title": "Fonts for the keys",
+     "sub": "Six to choose from",
+     "text": "Pick another font for the letters on the keys. It is off until you turn it on under Keys.",
+     "where": "look"
+    }
+   ]
+  },
+  {
    "version": "3.2.4",
    "date": "2026-12-30",
    "items": [

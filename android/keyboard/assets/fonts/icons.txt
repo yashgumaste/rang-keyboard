@@ -30,12 +30,14 @@ cloud_off e2c1
 code e86f
 colorize e3b8
 content_copy e14d
+content_cut e14e
 content_paste e14f
 contrast eb37
 dark_mode e51c
 delete e92e
 dialpad e0bc
 dictionary f539
+domino_mask f5e4
 download f090
 drag_indicator e945
 draw e746
@@ -113,6 +115,7 @@ school e80c
 screenshot f056
 search ef7a
 security e32a
+select_all e162
 sell f05b
 send e163
 settings e8b8
@@ -125,6 +128,7 @@ smartphone e7ba
 space_bar e256
 speed e9e4
 spellcheck e8ce
+splitscreen_left f675
 star f09a
 stars e8d0
 storage e1db

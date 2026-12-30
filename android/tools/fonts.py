@@ -24,7 +24,7 @@ visibility_off accessibility_new person group public code share open_in_new send
 timer event today map location_on sell style brush draw layers widgets apps extension sync
 published_with_changes update verified security key fingerprint block cancel remove more_vert drag_indicator
 graphic_eq record_voice_over hearing abc 123 looks_one looks_two looks_3 format_list_numbered checklist task_alt
-invert_colors gradient opacity blur_on animation motion_photos_on stars""".split()
+invert_colors gradient opacity blur_on animation motion_photos_on stars domino_mask content_cut select_all splitscreen_left""".split()
 
 flex, sym, points = sys.argv[1:4]
 assets = pathlib.Path(__file__).parent.parent / "keyboard/assets"

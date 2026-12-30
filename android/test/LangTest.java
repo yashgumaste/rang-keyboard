@@ -23,6 +23,9 @@ public class LangTest {
     int[] c=Sampler.read(px,W,H,3);check(c[0]==0xffffffff&&Sampler.dist(c[1],0xff0747a6)<20&&c[2]==0,"thin text "+hex(c));
     Arrays.fill(px,0xffefeae2);for(int y=0;y<250;y++)for(int x=0;x<W;x++)px[y*W+x]=0xff7a1fa2;for(int y=1440;y<1570;y++)for(int x=930;x<1060;x++)px[y*W+x]=0xffff7a00;
     c=Sampler.read(px,W,H,3);check(c[0]==0xffefeae2&&c[2]==0xffff7a00,"send button "+hex(c));Arrays.fill(px,0xff000000);for(int x=0;x<W;x+=3)px[60*W+x]=-1;check(Sampler.blank(px,W,3),"blank");px[900*W+500]=-1;check(!Sampler.blank(px,W,3),"black app");
+    // Blocked words are never offered or corrected to, and can still be typed
+    check(L.look("teh",null,true).fix.equals("the"),"teh before blocking");L.blocked=new HashSet<>(Arrays.asList("the","hello","don't"));check(!"the".equals(L.look("teh",null,true).fix),"blocked word was a correction");
+    for(String s:new String[]{"hell","hwllo","th","dont"})for(String o:L.look(s,null,true).show)check(!L.blocked.contains(o.toLowerCase()),"blocked "+o+" was offered for "+s);check(L.look("hello",null,true).fix==null,"a blocked word was changed");check(L.show("hello")==null,"blocked next word");L.blocked=Collections.emptySet();
     System.out.println(bad==0?"all passed":bad+" failed");System.exit(bad==0?0:1);}
   static String hex(int[] c){StringBuilder b=new StringBuilder();for(int x:c)b.append(String.format("#%08X ",x));return b.toString();}
 }

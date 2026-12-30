@@ -15,6 +15,16 @@ final class Learn {
   final int[][] slips=new int[26][26];
   /** How often each letter has been typed, for the heatmap. Only totals, never the order. */
   final long[] count=new long[26];
+  /** Typing stats, only totals: letters typed, words, backspaces, corrections, and for the speed the letters typed without a pause and how long they took. */
+  static final int CHARS=0,WORDS=1,BACKS=2,FIXES=3,RUN=4,MS=5;final long[] stats=new long[6];private long beat;
+  void tally(int i,long by){stats[i]=Math.max(0,stats[i]+by);dirty=true;}
+  /** n letters were typed at once, now, in milliseconds. A pause of three seconds or more doesn't count for the speed. */
+  void typed(int n,long now){if(n<=0)return;tally(CHARS,n);if(now-beat<3000){tally(RUN,n);tally(MS,Math.max(0,now-beat));}beat=now;}
+  /** Words a minute, where a word is five letters, or -1 when there is too little to tell. */
+  int speed(){return stats[MS]<20000?-1:(int)Math.round(stats[RUN]/5d/(stats[MS]/60000d));}
+  /** The share of letters that weren't rubbed out again, in percent. */
+  int right(){return stats[CHARS]==0?-1:(int)Math.round(100d*Math.max(0,stats[CHARS]-stats[BACKS])/stats[CHARS]);}
+  void unstat(){Arrays.fill(stats,0);dirty=true;save();}
   final LinkedHashMap<String,Integer> words=new LinkedHashMap<>();
   /** Which word came after which: "on my way" is kept as "my way" and "on my way". */
   final LinkedHashMap<String,Integer> pairs=new LinkedHashMap<>();private static final int MOST_PAIRS=4000;
@@ -24,15 +34,16 @@ final class Learn {
   private Learn(Context c){sp=file(c);load();}
   void clear(){sp.edit().clear().apply();load();}
 
-  void load(){words.clear();pairs.clear();Arrays.fill(n,0);Arrays.fill(count,0);for(int i=0;i<26;i++){Arrays.fill(sum[i],0);Arrays.fill(slips[i],0);}
+  void load(){words.clear();pairs.clear();Arrays.fill(n,0);Arrays.fill(count,0);Arrays.fill(stats,0);for(int i=0;i<26;i++){Arrays.fill(sum[i],0);Arrays.fill(slips[i],0);}
     try{JSONObject w=new JSONObject(sp.getString("words","{}"));for(Iterator<String> i=w.keys();i.hasNext();){String k=i.next();words.put(k,w.getInt(k));}
       JSONObject q=new JSONObject(sp.getString("pairs","{}"));for(Iterator<String> i=q.keys();i.hasNext();){String k=i.next();pairs.put(k,q.getInt(k));}
       JSONArray t=new JSONArray(sp.getString("touch","[]"));for(int i=0;i<26&&i*3+2<t.length();i++){n[i]=(float)t.getDouble(i*3);sum[i][0]=(float)t.getDouble(i*3+1);sum[i][1]=(float)t.getDouble(i*3+2);}
       JSONArray s=new JSONArray(sp.getString("slips","[]"));for(int i=0;i<676&&i<s.length();i++)slips[i/26][i%26]=s.getInt(i);
       JSONArray c=new JSONArray(sp.getString("count","[]"));for(int i=0;i<26&&i<c.length();i++)count[i]=c.getLong(i);
+      JSONArray m=new JSONArray(sp.getString("stats","[]"));for(int i=0;i<stats.length&&i<m.length();i++)stats[i]=m.getLong(i);
     }catch(JSONException e){}dirty=false;}
-  void save(){if(!dirty)return;dirty=false;try{JSONArray t=new JSONArray(),s=new JSONArray(),c=new JSONArray();for(long v:count)c.put(v);for(int i=0;i<26;i++)t.put(n[i]).put(sum[i][0]).put(sum[i][1]);for(int[] r:slips)for(int v:r)s.put(v);
-      sp.edit().putString("words",new JSONObject(words).toString()).putString("pairs",new JSONObject(pairs).toString()).putString("touch",t.toString()).putString("slips",s.toString()).putString("count",c.toString()).apply();}catch(JSONException e){}}
+  void save(){if(!dirty)return;dirty=false;try{JSONArray t=new JSONArray(),s=new JSONArray(),c=new JSONArray(),m=new JSONArray();for(long v:count)c.put(v);for(long v:stats)m.put(v);for(int i=0;i<26;i++)t.put(n[i]).put(sum[i][0]).put(sum[i][1]);for(int[] r:slips)for(int v:r)s.put(v);
+      sp.edit().putString("words",new JSONObject(words).toString()).putString("pairs",new JSONObject(pairs).toString()).putString("touch",t.toString()).putString("slips",s.toString()).putString("count",c.toString()).putString("stats",m.toString()).apply();}catch(JSONException e){}}
 
   /** One touch that was meant for letter l, dx and dy from its middle in key widths and heights. */
   void touch(int l,float dx,float dy){if(l<0||l>25||Math.abs(dx)>1.2f||Math.abs(dy)>1.2f)return;if(n[l]>=300){n[l]/=2;sum[l][0]/=2;sum[l][1]/=2;}n[l]++;sum[l][0]+=dx;sum[l][1]+=dy;dirty=true;}
