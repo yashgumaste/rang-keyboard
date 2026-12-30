@@ -74,12 +74,13 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
     r.sample(top,new Reader.Got(){
       @Override public void colours(int[] c){got(c);busy--;rest();}
       @Override public void failed(int code){fell(code);busy--;rest();}
-      private void got(int[] c){if(mine!=turn||!isInputViewShown())return;if(Math.abs(top()-top)>dp(3)&&again())return;note(1);AppTheme t=AppTheme.keep(RangIME.this,sp,pkg,c);if(!sp.contains(AppTheme.key(RangIME.this,"set",pkg)))paint(t,true);
+      private void got(int[] c){if(mine!=turn||!isInputViewShown())return;if(Math.abs(top()-top)>dp(3)&&again())return;note(1);blocks(false);AppTheme t=AppTheme.keep(RangIME.this,sp,pkg,c);if(!sp.contains(AppTheme.key(RangIME.this,"set",pkg)))paint(t,true);
         // Some apps move their text box up a moment late, so look once more for the send button.
         if(c[2]==0&&!twice){twice=true;h.postDelayed(ask,1100);}}
-      private void fell(int code){if(mine!=turn||!isInputViewShown()||code!=Reader.SECURE&&again())return;note(code==1?0:code);AppTheme t=AppTheme.of(RangIME.this,sp,pkg);paint(t,true);
-        // An app that has never let a picture through won't start now, so don't keep switching reading on for it.
-        if(code==Reader.SECURE&&Dev.on(RangIME.this,sp)&&AppTheme.saw(RangIME.this,sp,pkg)==null&&!sp.contains("noRead:"+pkg))sp.edit().putBoolean("noRead:"+pkg,true).apply();}});}
+      private void fell(int code){if(mine!=turn||!isInputViewShown()||code!=Reader.SECURE&&again())return;note(code==1?0:code);if(code==Reader.SECURE)blocks(true);AppTheme t=AppTheme.of(RangIME.this,sp,pkg);paint(t,true);
+      }
+      /** An app that has never let a picture through won't start now. Dev.skip then stops switching reading on for it. */
+      private void blocks(boolean b){if(b?AppTheme.saw(RangIME.this,sp,pkg)==null&&!Dev.blocks(sp,pkg):Dev.blocks(sp,pkg)){if(b)sp.edit().putBoolean("blocks:"+pkg,true).apply();else sp.edit().remove("blocks:"+pkg).apply();}}});}
   /** Pictures being taken now. */private int busy;
   /** The service didn't start in time. */private final Runnable late=()->{note(Reader.FAILED);rest(true);};
   private void rest(){rest(false);}
@@ -96,7 +97,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
     button(bClip,open==CLIPS||query!=null);button(bSize,open==SIZE);button(bMic,false);button(bDrop,false);button(bStop,true);wave.colours(pal.ink,Palette.mix(pal.bg,pal.ink,.45f));suggest();
     Window w=getWindow().getWindow();if(w!=null){w.setNavigationBarColor(floats?0:pal.bg);View v=w.getDecorView();int f=v.getSystemUiVisibility();v.setSystemUiVisibility(Palette.lum(pal.bg)>.35?f|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:f&~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);}}
   private void button(Icon i,boolean on){int t=on?pal.ac:pal.card();i.set(on?pal.on:pal.over(t),t,on);}
-  @Override public void onSharedPreferenceChanged(SharedPreferences s,String k){if(k==null)return;if(k.equals("clips")||k.equals("apps")||k.equals("shotAt")||k.equals("lastRead")||k.equals("devaOn")||k.startsWith("float")&&!k.equals("float")||k.equals("hushed")||k.startsWith("saw"))return;
+  @Override public void onSharedPreferenceChanged(SharedPreferences s,String k){if(k==null)return;if(k.equals("clips")||k.equals("apps")||k.equals("shotAt")||k.equals("lastRead")||k.equals("devaOn")||k.startsWith("float")&&!k.equals("float")||k.equals("hushed")||k.startsWith("saw")||k.startsWith("blocks:"))return;
     if(k.startsWith("setN:")||k.startsWith("setD:")){if(!pkg.equals(getPackageName()))theme();return;}if(k.startsWith("demo")){if(pkg.equals(getPackageName()))paint(s.getInt("demoBg",0xffe9e2d6),s.getInt("demoAc",0xff12805c),0,true);return;}
     if(k.equals("float")&&floats&&stage!=null&&!Sw.FLOAT.on(s)){floats=false;settle();}cf=conf();cf.app(s,pkg);words();if(kv!=null){if(!cf.on(Sw.DEVA))kv.deva=false;kv.cf=cf;buttons();kv.requestLayout();kv.build();sv.invalidate();theme();}shots.set(cf.on(Sw.CLIP)&&cf.on(Sw.SHOTS));}
 

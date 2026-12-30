@@ -21,11 +21,12 @@ final class Ui {
     @Override protected void onDraw(Canvas c){float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(x,y);q.setColor(back);if(petals>0)c.drawPath(cookie(x,y,r,petals,turn),q);else c.drawRoundRect(0,0,getWidth(),getHeight(),r*.66f,r*.66f,q);
       q.setColor(ink);q.setTypeface(f);q.setTextSize(dp(this,size));q.setTextAlign(Paint.Align.CENTER);Paint.FontMetrics m=q.getFontMetrics();Rect b=new Rect();q.getTextBounds(s,0,s.length(),b);c.drawText(s,x,y-b.exactCenterY(),q);}
   }
-  /** Two colours side by side in one shape. */
+  /** Two colours side by side in one shape. on: a ring and a tick. */
   static final class Swatch extends View{final int a,b;final boolean on;final int ink;private final Paint q=new Paint(Paint.ANTI_ALIAS_FLAG);
     Swatch(Context c,int a,int b,boolean on,int ink){super(c);this.a=a;this.b=b;this.on=on;this.ink=ink;}
     @Override protected void onDraw(Canvas c){float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(x,y);if(on){q.setColor(ink);c.drawPath(cookie(x,y,r,9,0),q);r-=dp(this,3);}else r-=dp(this,1.5f);Path p=cookie(x,y,r,9,0);if(!on){q.setColor(ink&0xffffff|0x40000000);c.drawPath(cookie(x,y,r+dp(this,1),9,0),q);}
-      c.save();c.clipPath(p);c.drawColor(a);q.setColor(b);c.drawRect(x,0,getWidth(),getHeight(),q);c.restore();}}
+      c.save();c.clipPath(p);c.drawColor(a);q.setColor(b);c.drawRect(x,0,getWidth(),getHeight(),q);c.restore();
+      if(on){float s=dp(this,1.7f);q.setColor(Palette.cr(Color.WHITE,a)>=3?Color.WHITE:Color.BLACK);q.setStyle(Paint.Style.STROKE);q.setStrokeWidth(2.2f*s);q.setStrokeCap(Paint.Cap.ROUND);q.setStrokeJoin(Paint.Join.ROUND);Path t=new Path();t.moveTo(x-5.2f*s,y+.4f*s);t.lineTo(x-1.6f*s,y+3.9f*s);t.lineTo(x+5.2f*s,y-3.5f*s);c.drawPath(t,q);q.setStyle(Paint.Style.FILL);}}}
 
   /** A Material 3 switch: the handle grows and shows a tick when it is on. */
   static final class Toggle extends CompoundButton{

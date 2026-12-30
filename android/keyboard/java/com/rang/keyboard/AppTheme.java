@@ -22,6 +22,11 @@ final class AppTheme {
   String words(){switch(how){case YOURS:return"Chosen by you";case FRESH:return"Read from the screen just now";case GUESS:return"Guessed from the app's theme and icon";
       default:if(at==0)return"Saved by version 1";long m=(System.currentTimeMillis()-at)/60000;return"Read from the screen "+(m<2?"just now":m<60?m+" minutes ago":m<120?"an hour ago":m<48*60?m/60+" hours ago":m/1440+" days ago");}}
 
+  /** Kinds are "saw", read from the screen, and "set", chosen by you. Each is kept once for day and once for night. */
+  private static boolean kind(String k,String kind){return k.startsWith(kind+"D:")||k.startsWith(kind+"N:");}
+  static boolean any(SharedPreferences sp,String kind){for(String k:sp.getAll().keySet())if(kind(k,kind))return true;return false;}
+  static void forget(SharedPreferences sp,String... kinds){SharedPreferences.Editor e=sp.edit();for(String k:sp.getAll().keySet())for(String x:kinds)if(kind(k,x))e.remove(k);e.apply();}
+
   /** Apps you have typed in, newest first, for the list in settings. */
   static List<String> apps(SharedPreferences sp){String s=sp.getString("apps","");return s.isEmpty()?new ArrayList<>():new ArrayList<>(Arrays.asList(s.split(",")));}
   static void used(SharedPreferences sp,String pkg){List<String> l=apps(sp);if(pkg.isEmpty()||!l.isEmpty()&&l.get(0).equals(pkg))return;l.remove(pkg);l.add(0,pkg);sp.edit().putString("apps",String.join(",",l.subList(0,Math.min(40,l.size())))).apply();}

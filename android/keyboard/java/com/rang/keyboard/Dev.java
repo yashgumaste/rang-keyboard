@@ -14,8 +14,14 @@ final class Dev {
   static boolean granted(Context c){return c.checkSelfPermission(PERM)==PackageManager.PERMISSION_GRANTED;}
   /** Rang switches colour reading on and off by itself. */
   static boolean on(Context c,SharedPreferences sp){return Reader.possible()&&Sw.DEV.on(sp)&&Sw.BLINK.on(sp)&&Sw.READ.on(sp)&&granted(c);}
-  /** No pictures in this app: your own choice, else money apps while reading switches itself on. */
-  static boolean skip(Context c,SharedPreferences sp,String pkg){String k="noRead:"+pkg;return sp.contains(k)?sp.getBoolean(k,false):on(c,sp)&&Money.is(c,pkg);}
+  /** No pictures in this app: your own choice, else money apps and apps that block screenshots, while reading switches itself on. */
+  static boolean skip(Context c,SharedPreferences sp,String pkg){String k="noRead:"+pkg;return sp.contains(k)?sp.getBoolean(k,false):on(c,sp)&&(blocks(sp,pkg)||Money.is(c,pkg));}
+  /** The last picture of this app came out black. */
+  static boolean blocks(SharedPreferences sp,String pkg){return sp.getBoolean("blocks:"+pkg,false);}
+  /** The line under an app's switch: says so when Rang, not you, switched it off. */
+  static String why(Context c,SharedPreferences sp,String pkg){boolean off=skip(c,sp,pkg),me=sp.contains("noRead:"+pkg);
+    if(blocks(sp,pkg))return off&&!me?"Rang turned this off, because the app blocks screenshots":"This app blocks screenshots, so Rang can't read its colours";
+    return off&&!me?"Rang turned this off, because bank and payment apps can object to it. You can turn it on.":"Off means Rang never takes a picture here";}
   static int step(Context c){if(granted(c))return DONE;try{if(Shizuku.pingBinder()&&!Shizuku.isPreV11())return ALLOW;}catch(RuntimeException e){}
     try{c.getPackageManager().getPackageInfo(APP,0);return START;}catch(PackageManager.NameNotFoundException e){return INSTALL;}}
 
