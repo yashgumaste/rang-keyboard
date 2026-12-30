@@ -42,8 +42,12 @@ public class MainActivity extends Activity {
     // The floating buttons get out of the way while the keyboard is open for a box on the page.
     all.getViewTreeObserver().addOnGlobalLayoutListener(()->{Rect r=new Rect();all.getWindowVisibleDisplayFrame(r);boolean up=all.getRootView().getHeight()-r.bottom>dp(140);
       h.removeCallbacks(shut);if(up)typed=true;else if(trying&&typed)h.postDelayed(shut,500);if(dock==null)return;int gone=up?View.GONE:View.VISIBLE;if(dock.getVisibility()!=gone)dock.setVisibility(gone);});}
-  /** The keyboard wears the app's colours here, or a sample's while trying one. */
-  private void keys(){int bg=trying&&sample>=0?S[sample][0]:trying?k.high:k.bg,ac=trying&&sample>=0?S[sample][1]:k.pri;if(sp.getInt("demoBg",0)!=bg||sp.getInt("demoAc",0)!=ac)sp.edit().putInt("demoAc",ac).putInt("demoBg",bg).apply();
+  /** The app whose page this is, or "". */
+  private String about(){return page.startsWith("app:")?page.substring(4):"";}
+  /** Background and accent of the keyboard here: the app's on its page, a sample's while trying one, else Rang's own. */
+  private int[] worn(){if(trying&&!about().isEmpty()){AppTheme t=AppTheme.of(this,sp,about());return new int[]{t.bg,t.ac};}return trying&&sample>=0?S[sample]:new int[]{trying?k.high:k.bg,k.pri};}
+  /** Tells the keyboard what to wear. With demoApp it takes that app's saved colours and key shape by itself. */
+  private void keys(){int bg=worn()[0],ac=worn()[1];String a=trying?about():"";if(sp.getInt("demoBg",0)!=bg||sp.getInt("demoAc",0)!=ac||!sp.getString("demoApp","").equals(a))sp.edit().putInt("demoAc",ac).putInt("demoBg",bg).putString("demoApp",a).apply();
     Window w=getWindow();w.setNavigationBarColor(trying?bg:k.bg);w.getDecorView().setSystemUiVisibility((k.dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR)|(Palette.lum(trying?bg:k.bg)>.35?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0));}
   /** Cards rise into place one after the other. */
   private void enter(){if(!android.animation.ValueAnimator.areAnimatorsEnabled())return;for(int i=0;i<Math.min(9,col.getChildCount());i++){View v=col.getChildAt(i);v.setAlpha(0);v.setTranslationY(dp(26));v.animate().alpha(1).translationY(0).setStartDelay(i*28L).setDuration(360).setInterpolator(Ui.SMOOTH);}}
@@ -215,8 +219,9 @@ public class MainActivity extends Activity {
   private boolean typed;private final Runnable shut=()->{if(trying&&typed)trying(false);};
   private void trying(boolean on){trying=on;typed=false;InputMethodManager im=getSystemService(InputMethodManager.class);if(!on)im.hideSoftInputFromWindow(et.getWindowToken(),0);redraw();if(on){et.requestFocus();et.postDelayed(()->im.showSoftInput(et,0),120);}else et.clearFocus();}
   private void field(){et=new EditText(this);et.setId(1);et.setHint("Try it here");et.setText(text);et.setSelection(text.length());et.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|InputType.TYPE_TEXT_FLAG_MULTI_LINE);et.setMaxLines(3);}
-  private void tryBar(){dock=null;int bg=sample>=0?S[sample][0]:k.high,ac=sample>=0?S[sample][1]:k.pri;Palette q=new Palette(bg,ac,0);boolean lt=Palette.lum(bg)>.35;LinearLayout c=box();c.setPadding(dp(14),dp(12),dp(14),dp(10));c.setBackground(Ui.corners(bg,dp(28),dp(28),0,0));c.setElevation(dp(12));c.setClickable(true);LinearLayout r=new LinearLayout(this);r.setGravity(Gravity.CENTER_VERTICAL);
-    for(int i=-1;i<S.length;i++){final int x=i;Ui.Swatch s=new Ui.Swatch(this,i<0?k.high:S[i][0],i<0?k.pri:S[i][1],i==sample,q.ink);s.setContentDescription(i<0?"Rang's own colours":"Sample app "+(i+1));s.setOnClickListener(v->{feel(v);sample=x;redraw();});r.addView(s,new LinearLayout.LayoutParams(0,dp(38),1));}
+  private void tryBar(){dock=null;int bg=worn()[0],ac=worn()[1];Palette q=new Palette(bg,ac,0);boolean lt=Palette.lum(bg)>.35;LinearLayout c=box();c.setPadding(dp(14),dp(12),dp(14),dp(10));c.setBackground(Ui.corners(bg,dp(28),dp(28),0,0));c.setElevation(dp(12));c.setClickable(true);LinearLayout r=new LinearLayout(this);r.setGravity(Gravity.CENTER_VERTICAL);
+    String a=about(),n=a.isEmpty()?null:name(a);if(!a.isEmpty()){r.addView(icon(a),dp(38),dp(38));TextView v=t("As in "+(n==null?a:n),16,q.ink);v.setTypeface(Look.face(this,"bold"));v.setSingleLine();v.setEllipsize(TextUtils.TruncateAt.END);v.setPadding(dp(10),0,dp(8),0);r.addView(v,new LinearLayout.LayoutParams(0,-2,1));}
+    else for(int i=-1;i<S.length;i++){final int x=i;Ui.Swatch s=new Ui.Swatch(this,i<0?k.high:S[i][0],i<0?k.pri:S[i][1],i==sample,q.ink);s.setContentDescription(i<0?"Rang's own colours":"Sample app "+(i+1));s.setOnClickListener(v->{feel(v);sample=x;redraw();});r.addView(s,new LinearLayout.LayoutParams(0,dp(38),1));}
     TextView x=sym("close",24,q.ink);x.setContentDescription("Close");x.setOnClickListener(v->trying(false));r.addView(x,dp(44),dp(44));c.addView(r);int box=Palette.mix(bg,Color.WHITE,lt?.75f:.13f);style(et,box,Palette.read(box,q.ac),q.soft,q.ac);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(8);c.addView(et,lp);all.addView(c,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));}
 
   /* ---- pieces ---- */
