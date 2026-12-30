@@ -12,6 +12,10 @@ Changes made: `prototype-src/lang.py` filtered the English list to about 9,000 w
 
 wordfreq includes data from [Google Books Ngrams](http://books.google.com/ngrams), the [Leeds Internet Corpus](http://corpus.leeds.ac.uk/list.html), [Wikipedia](http://www.wikipedia.org), [ParaCrawl](https://paracrawl.eu) and other sources listed in its README.
 
+# Next words
+
+`android/keyboard/assets/follow.txt` was made by `prototype-src/pairs.py`. It counts which words follow each other in English sentences from [Tatoeba](https://tatoeba.org), under the [Creative Commons Attribution 2.0 licence](https://creativecommons.org/licenses/by/2.0/), taken from the English and Spanish pairs selected by [ManyThings.org](https://www.manythings.org/anki/). Changes made: only word sequences and their order are kept, some words were left out, and chat phrases in English, Hinglish and Marathi were added by hand.
+
 # Icons
 
 `back.xml`, `clip.xml`, `close.xml`, `delete.xml`, `mic.xml`, `pin.xml`, `resize.xml` and `search.xml` in `android/keyboard/res/drawable` are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They were converted to Android vector drawables.
@@ -25,3 +29,5 @@ wordfreq includes data from [Google Books Ngrams](http://books.google.com/ngrams
 # Emoji list
 
 `android/keyboard/assets/emoji.txt` was made by `prototype-src/emoji.py` from [unicode-emoji-json](https://github.com/muan/unicode-emoji-json) by Mu-An Chiou, under the [MIT licence](https://github.com/muan/unicode-emoji-json/blob/main/LICENSE). It holds only the emoji characters in their Unicode order. The pictures come from the phone's own font.
+
+`android/keyboard/assets/emoji-words.txt` was made by `prototype-src/emojiwords.py`. Most of its words were chosen by hand, and the rest are emoji names from the same source.

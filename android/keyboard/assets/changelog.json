@@ -1,6 +1,33 @@
 {
  "releases": [
   {
+   "version": "3.1",
+   "date": "2026-12-30",
+   "items": [
+    {
+     "icon": "text_fields",
+     "title": "Next word suggestions",
+     "sub": "Tap to write the word that comes next",
+     "text": "After each space, Rang offers three words that are likely to come next, in English, Hinglish and Marathi written in English letters. It learns which words you write after each other, on this phone only, and offers them once you have used them twice. In Devanagari it offers only what it has learned from you.",
+     "where": "typing"
+    },
+    {
+     "icon": "emoji_emotions",
+     "title": "Emoji suggestions",
+     "sub": "Type pizza, get 🍕",
+     "text": "When a word has an emoji, it shows up above the keys. Tap it to add it after the word. It knows about 1,500 words, including Hinglish and Marathi such as chaha, pyaar and dhanyavaad, and pairs such as good night.",
+     "where": "typing"
+    },
+    {
+     "icon": "touch_app",
+     "title": "Long press time",
+     "sub": "From 0.2 to 0.8 seconds",
+     "text": "Choose how long you hold a key before its symbol, digit or second letter comes. Make it shorter to type symbols faster, or longer if they come up by accident.",
+     "where": "layout"
+    }
+   ]
+  },
+  {
    "version": "3.0",
    "date": "2026-12-30",
    "items": [

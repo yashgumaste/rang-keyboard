@@ -108,9 +108,9 @@ final class KeyView extends View {
         if(cf.on(Sw.BUZZ))performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
         if(cf.on(Sw.RIPPLE)){Wave w=new Wave();w.k=key(t.k);w.x=t.x-ox;w.y=t.y;w.at=SystemClock.uptimeMillis();if(w.k!=null)waves.add(w);}
         if(t.k.equals("back")){t.done=true;out.key("back",0,0);h.postDelayed(rep,380);}
-        else if(t.k.equals("space"))later(t,650,out::pick);
-        else if(t.k.equals(",")&&page==LETTERS)later(t,450,()->{performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);out.settings();});
-        else{final String s=second(t.k);if(s!=null)later(t,400,()->{t.held=s;if(deva)out.digit(s);else out.key(s,0,0);performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);});}
+        else if(t.k.equals("space"))later(t,cf.press+250,out::pick);
+        else if(t.k.equals(",")&&page==LETTERS)later(t,cf.press+50,()->{performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);out.settings();});
+        else{final String s=second(t.k);if(s!=null)later(t,cf.press,()->{t.held=s;if(deva)out.digit(s);else out.key(s,0,0);performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);});}
         invalidate();break;}
       case MotionEvent.ACTION_MOVE:for(int j=0;j<e.getPointerCount();j++){T t=ts.get(e.getPointerId(j));if(t==null)continue;float x=e.getX(j),y=e.getY(j);
           if(t.k.equals("space")){if(page==PAD&&!bar)continue;int n=(int)((x-t.x)/(11*d));if(n!=0){stop();t.x+=n*11*d;t.done=true;out.cursor(n);}}
