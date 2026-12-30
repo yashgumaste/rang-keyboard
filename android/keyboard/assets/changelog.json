@@ -24,12 +24,18 @@
      "sub": "Colour reading only when needed",
      "text": "Tap the version number under Updates five times. With the free app Shizuku, or one command from a computer, Rang can then turn colour reading on for each picture and off again right after. It skips bank and payment apps.",
      "where": "updates"
-    },
+    }
+   ]
+  },
+  {
+   "version": "3.1.1",
+   "date": "2026-12-30",
+   "items": [
     {
-     "icon": "text_fields",
+     "icon": "contrast",
      "title": "Matching letters",
-     "sub": "One colour on every key",
-     "text": "All letters on the keyboard are now the same colour."
+     "sub": "One letter colour on the whole keyboard",
+     "text": "In some apps a few keys had black letters while the rest had white ones. Now they all match, and the key colours adjust so that every letter is easy to read. Enter, and Shift when it is on, can still differ because they have their own colour."
     }
    ]
   },
