@@ -1,6 +1,33 @@
 {
  "releases": [
   {
+   "version": "3.2",
+   "date": "2026-12-30",
+   "items": [
+    {
+     "icon": "palette",
+     "title": "Colours that stay",
+     "sub": "Even with colour reading off",
+     "text": "Rang now keeps the colours it has read for each app until it reads them again. Before, it forgot them after a day without colour reading. You can delete the colours of one app under Colours.",
+     "where": "colours"
+    },
+    {
+     "icon": "visibility_off",
+     "title": "Turn colour reading off in one tap",
+     "sub": "For bank apps that object to it",
+     "text": "Some bank and payment apps don't want any app to have accessibility access. Tap Turn colour reading off on Rang's home screen before you open one. The keyboard keeps working, with the colours it has already read. Android only lets you turn it back on yourself, in Accessibility.",
+     "where": "home"
+    },
+    {
+     "icon": "code",
+     "title": "Developer mode",
+     "sub": "Colour reading only when needed",
+     "text": "Tap the version number under Updates five times. With the free app Shizuku, or one command from a computer, Rang can then turn colour reading on for each picture and off again right after. It skips bank and payment apps.",
+     "where": "updates"
+    }
+   ]
+  },
+  {
    "version": "3.1.1",
    "date": "2026-12-30",
    "items": [

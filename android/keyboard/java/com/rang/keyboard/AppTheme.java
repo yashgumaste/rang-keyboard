@@ -4,15 +4,13 @@ import java.util.*;
 /** The colours kept for one app, by day and by night: your own choice, else the last reading, else a guess. */
 final class AppTheme {
   static final int YOURS=0,SAVED=1,GUESS=2,FRESH=3;
-  /** Without a new reading, an old one is only believed this long, because the app may look different by now. */
-  static final long TRUST=24*3600000L;
   int bg,ac,send,how;long at;int[] more=new int[0];
   static String key(Context c,String a,String p){return a+(AppColors.night(c)?"N:":"D:")+p;}
 
-  /** reading: a new reading is on its way, so the last one will do until it arrives. */
-  static AppTheme of(Context c,SharedPreferences sp,String pkg,boolean reading){AppTheme saw=saw(c,sp,pkg);String s=sp.getString(key(c,"set",pkg),null);
+  /** The last reading stays good until there is a newer one, so colour reading can be off most of the time. */
+  static AppTheme of(Context c,SharedPreferences sp,String pkg){AppTheme saw=saw(c,sp,pkg);String s=sp.getString(key(c,"set",pkg),null);
     if(s!=null){AppTheme t=new AppTheme();String[] v=s.split(",");t.bg=Integer.parseInt(v[0]);t.ac=Integer.parseInt(v[1]);t.how=YOURS;if(saw!=null)t.more=saw.shades();return t;}
-    if(saw!=null&&(reading||System.currentTimeMillis()-saw.at<TRUST))return saw;
+    if(saw!=null)return saw;
     AppTheme t=new AppTheme();int[] g=AppColors.guess(c,pkg);t.bg=g[0];t.ac=g[1];t.how=GUESS;return t;}
   /** Stored as background, accent, send button, time, then other accents. Version 1 stored only the first two. */
   static AppTheme saw(Context c,SharedPreferences sp,String pkg){String s=sp.getString(key(c,"saw",pkg),null);if(s==null)return null;String[] v=s.split(",");AppTheme t=new AppTheme();t.how=SAVED;

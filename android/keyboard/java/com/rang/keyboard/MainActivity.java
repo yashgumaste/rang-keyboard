@@ -16,10 +16,12 @@ public class MainActivity extends Activity {
     if(b!=null){text=b.getString("t","");page=b.getString("p","home");from=b.getString("f","home");trying=b.getBoolean("y");sample=b.getInt("s",-1);fresh=false;}else{String to=getIntent().getStringExtra("page");if(to!=null)page=read(to);else if(on()&&current()&&Updater.fresh(this))page="news";}draw();}
   @Override protected void onNewIntent(Intent i){super.onNewIntent(i);String to=i.getStringExtra("page");if(to!=null)open(to);}
   @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("t",et.getText().toString());b.putString("p",page);b.putString("f",from);b.putBoolean("y",trying);b.putInt("s",sample);}
-  @Override protected void onResume(){super.onResume();h.removeCallbacks(back);Updater.watch=this::updated;Updater.peek(this);}
-  @Override protected void onPause(){super.onPause();Updater.watch=null;}
+  @Override protected void onResume(){super.onResume();h.removeCallbacks(back);Updater.watch=this::updated;rikka.shizuku.Shizuku.addBinderReceivedListener(started);Updater.peek(this);}
+  @Override protected void onPause(){super.onPause();Updater.watch=null;rikka.shizuku.Shizuku.removeBinderReceivedListener(started);}
   @Override protected void onDestroy(){h.removeCallbacksAndMessages(null);super.onDestroy();}
-  @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f&&(page.equals("home")||page.equals("colours")||page.equals("updates"))&&!now().equals(shown))redraw();}
+  @Override public void onWindowFocusChanged(boolean f){super.onWindowFocusChanged(f);if(f&&(page.equals("home")||page.equals("colours")||page.equals("updates")||page.equals("dev"))&&!now().equals(shown))redraw();}
+  /** Shizuku has started. */
+  private final rikka.shizuku.Shizuku.OnBinderReceivedListener started=()->{if(page.equals("dev")&&!now().equals(this.shown))redraw();};
   /** A download moved on, or a check finished. */
   private void updated(){if(page.equals("home")||page.equals("updates"))redraw();}
   @Override public void onBackPressed(){if(trying){trying(false);return;}String to=up(page);if(to==null)super.onBackPressed();else open(to);}
@@ -34,7 +36,7 @@ public class MainActivity extends Activity {
   /* ---- the screens ---- */
   private void draw(){k=new Look(this);p=new Palette(k.bg,k.pri,0);Window w=getWindow();w.setStatusBarColor(k.bg);w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(k.bg));keys();
     all=new FrameLayout(this);all.setBackgroundColor(k.bg);all.setFitsSystemWindows(true);scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setClipToPadding(false);col=box();col.setPadding(dp(16),dp(20),dp(16),dp(page.startsWith("news")?116:trying?190:120));col.setClipChildren(false);col.setClipToPadding(false);scroll.setClipChildren(false);scroll.addView(col);all.addView(scroll,new FrameLayout.LayoutParams(-1,-1));steps=null;rows=null;shown=now();
-    switch(page){case"settings":settings();break;case"look":look();break;case"layout":layout();break;case"typing":typing();break;case"words":words();break;case"cuts":cuts();break;case"heat":heat();break;case"clipboard":clipboard();break;case"colours":colours();break;case"theme":theme();break;case"updates":updates();break;default:if(page.startsWith("app:"))app(page.substring(4));else if(page.startsWith("news"))news(page.length()>5?page.substring(5):null);else{page="home";home();}}
+    switch(page){case"settings":settings();break;case"look":look();break;case"layout":layout();break;case"typing":typing();break;case"words":words();break;case"cuts":cuts();break;case"heat":heat();break;case"clipboard":clipboard();break;case"colours":colours();break;case"theme":theme();break;case"updates":updates();break;case"dev":dev();break;default:if(page.startsWith("app:"))app(page.substring(4));else if(page.startsWith("news"))news(page.length()>5?page.substring(5):null);else{page="home";home();}}
     field();if(page.startsWith("news"))newsBar();else if(trying)tryBar();else dock();
     setContentView(all);if(fresh)enter();fresh=false;
     // The floating buttons get out of the way while the keyboard is open for a box on the page.
@@ -51,7 +53,7 @@ public class MainActivity extends Activity {
     reading(false);update(false);
     if(set){News.Release r=News.find(News.all(this),News.plain(Updater.version(this)));if(r!=null){end();boolean n=Updater.fresh(this);row("What's new in "+r.version,r.titles(),badge("celebration",Look.AMBER),n?chip("New"):chevron(),()->open("news"));}
       title("Make it yours");page(4);page(0);page(2);}}
-  private void settings(){col.addView(big("Settings"));for(int i=0;i<PAGES.length;i++)page(i);end();note("Colours for each app are under Colours, below.");}
+  private void settings(){col.addView(big("Settings"));for(int i=0;i<PAGES.length;i++)page(i);if(Sw.DEV.on(sp))row("Developer","Colour reading only when needed",badge("code",Look.SKY),chevron(),()->open("dev"));end();note("Colours for each app are under Colours, below.");}
   private void page(int i){Object[] g=PAGES[i];row((String)g[1],(String)g[2],badge((String)g[3],(int)g[4]),i==5&&Updater.found(this)!=null?chip("Ready"):chevron(),()->open((String)g[0]));}
 
   private void look(){head("Keys","hexagon",Look.PINK);title("Key shape");chips("shape",Conf.SHAPES,0,null);note("Each app can have its own shape, under Colours.");title("Accent on keys");chips("style",Conf.STYLES,0,null);
@@ -85,11 +87,13 @@ public class MainActivity extends Activity {
   @Override public void onRequestPermissionsResult(int code,String[] n,int[] r){if(code!=ASK_SHOTS)return;boolean ok=Shots.allowed(this);if(ok)shots(true);else if(!shouldShowRequestPermissionRationale(Shots.permission()))ask("To offer new screenshots, Rang needs access to all photos. Choosing only some photos is not enough. You can allow it in App info, under Permissions.").setNegativeButton("Not now",null).setPositiveButton("App info",(x,y)->info(getPackageName())).show();redraw();}
   private void colours(){col.addView(big("Colours"));reading(true);end();if(Reader.possible()){toggle("Match each app's exact colours","Takes a picture of the screen when the keyboard opens, reads the colours and throws the picture away",Sw.READ);toggle("Tell me when colour reading is off",null,Sw.WARN);}
     toggle("Enter key in the send button's colour","When Rang can see a send button beside the text box",Sw.SEND);if(!Reader.possible())note("Reading exact colours needs Android 11 or later. On this phone, Rang uses each app's theme and icon.");
-    title("Colours for each app");boolean any=false;for(String a:AppTheme.apps(sp)){String n=name(a);if(n==null)continue;any=true;AppTheme t=AppTheme.of(this,sp,a,true);row(n,t.words(),icon(a),new Ui.Swatch(this,t.bg,t.ac,false,k.ink),()->open("app:"+a));}if(!any)note("Apps show up here once you have typed in them.");}
-  private void app(String a){String n=name(a);head(n==null?a:n,null,0);AppTheme t=AppTheme.of(this,sp,a,true);note(t.words()+(AppColors.night(this)?". These are its dark mode colours.":". These are its light mode colours."));
+    title("Colours for each app");boolean any=false;for(String a:AppTheme.apps(sp)){String n=name(a);if(n==null)continue;any=true;AppTheme t=AppTheme.of(this,sp,a);row(n,t.words(),icon(a),new Ui.Swatch(this,t.bg,t.ac,false,k.ink),()->open("app:"+a));}if(!any)note("Apps show up here once you have typed in them.");}
+  private void app(String a){String n=name(a);head(n==null?a:n,null,0);AppTheme t=AppTheme.of(this,sp,a);note(t.words()+(AppColors.night(this)?". These are its dark mode colours.":". These are its light mode colours."));
     LinkedHashSet<Integer> b=new LinkedHashSet<>(),c=new LinkedHashSet<>();b.add(t.bg);AppTheme saw=AppTheme.saw(this,sp,a);if(saw!=null)b.add(saw.bg);int[] g=AppColors.guess(this,a);b.add(g[0]);Collections.addAll(b,0xffffffff,0xfff1f3f4,0xffefeae2,0xff1f1f1f,0xff121212,0xff0b141a,0xff000000);
     c.add(t.ac);if(saw!=null)for(int x:saw.shades())c.add(x);c.add(g[1]);c.addAll(AppColors.icon(this,a));for(int i=0;i<12;i++)c.add(Color.HSVToColor(new float[]{i*30,.72f,Palette.lum(t.bg)>.35?.72f:.95f}));
     title("Background");swatches(b,x->set(a,x,t.ac));title("Accent");swatches(c,x->set(a,t.bg,x));if(t.how==AppTheme.YOURS)button("Back to automatic colours","undo",()->{sp.edit().remove(AppTheme.key(this,"set",a)).apply();redraw();});
+    if(t.how==AppTheme.SAVED)button("Forget these colours","undo",()->{sp.edit().remove(AppTheme.key(this,"saw",a)).apply();redraw();});
+    if(Reader.possible()&&Sw.READ.on(sp)){end();Ui.Toggle v=new Ui.Toggle(this,k);v.setContentDescription("Read colours in this app");v.setChecked(!Dev.skip(this,sp,a));v.setOnCheckedChangeListener((x,o)->{feel(x);sp.edit().putBoolean("noRead:"+a,!o).apply();});row("Read colours in this app","Off means Rang never takes a picture here",null,v,v::toggle);}
     title("Key shape in this app");String[] s=new String[Conf.SHAPES.length+1];s[0]="Same as everywhere";System.arraycopy(Conf.SHAPES,0,s,1,Conf.SHAPES.length);chips("shape:"+a,s,-1,null);}
   private void set(String a,int bg,int ac){sp.edit().putString(AppTheme.key(this,"set",a),bg+","+ac).apply();redraw();}
   private void theme(){head("App look","palette",Look.VIOLET);title("Theme");chips(app,"mode",Look.MODES,0,0,this::redraw);title("Accent colour");LinearLayout c=card(k.card);int n=Look.ACCENTS.length+(Build.VERSION.SDK_INT>=31?1:0),on=app.getInt("accent",0);LinearLayout r=null;
@@ -100,10 +104,10 @@ public class MainActivity extends Activity {
   private String shown="";
   private boolean on(){for(InputMethodInfo i:getSystemService(InputMethodManager.class).getEnabledInputMethodList())if(i.getPackageName().equals(getPackageName()))return true;return false;}
   private boolean current(){String s=Settings.Secure.getString(getContentResolver(),"default_input_method");return s!=null&&s.startsWith(getPackageName()+"/");}
-  private boolean third(){return Reader.possible()&&Sw.READ.on(sp)&&!Reader.enabled(this)&&!app.getBoolean("skip3",false);}
+  private boolean third(){return Reader.possible()&&Sw.READ.on(sp)&&!Reader.enabled(this)&&!Dev.on(this,sp)&&!app.getBoolean("skip3",false);}
   private boolean ready(){return on()&&current()&&!third();}
   /** Everything outside Rang that these screens depend on. */
-  private String now(){return on()+" "+current()+" "+Reader.enabled(this)+" "+(Reader.me!=null)+" "+stage()+" "+installed(OLD)+" "+Updater.allowed(this);}
+  private String now(){return on()+" "+current()+" "+Reader.enabled(this)+" "+(Reader.me!=null)+" "+(page.equals("dev")?Dev.step(this):Dev.granted(this)?0:9)+" "+stage()+" "+installed(OLD)+" "+Updater.allowed(this);}
   /** Android 13 and later stop apps that don't come from a store from using accessibility until you allow it in App info, and App info only offers that after you have tried.
    *  Rang can't ask Android whether that has happened, so it counts what you opened from here: 0 nothing, 1 Accessibility, 2 App info. */
   private int stage(){return app.getInt("stage",0);}
@@ -133,11 +137,14 @@ public class MainActivity extends Activity {
   private int tries;private final Runnable back=new Runnable(){@Override public void run(){if(on()){startActivity(new Intent(MainActivity.this,MainActivity.class).putExtra("page","home").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));}else if(++tries<240)h.postDelayed(this,500);}};
 
   /** Colour reading, when something about it needs you. always: also when it is fine. */
-  private void reading(boolean always){if(!Reader.possible()||!Sw.READ.on(sp))return;boolean en=Reader.enabled(this),run=Reader.me!=null;int last=sp.getInt("lastRead",1);Runnable acc=()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));end();
+  private void reading(boolean always){if(!Reader.possible()||!Sw.READ.on(sp))return;boolean en=Reader.enabled(this),run=Reader.me!=null;int last=sp.getInt("lastRead",1);if(Dev.on(this,sp)){if(always){end();row("Colour reading is on when needed","Rang turns it on for each picture and off again",badge("check",Look.MINT),null,null);end();}return;}Runnable acc=()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));end();
     if(en&&!run)tell("error","Colour reading has stopped","Android switched it off in the background. Turn it off and on again in Accessibility.","Open Accessibility",acc);
-    else if(!en&&always)tell("colorize","Colour reading is off","Rang is guessing colours from each app's theme and icon.","Turn it on",()->open("read"));
+    else if(!en&&always)tell("colorize","Colour reading is off","Rang uses the colours it has read before, and guesses the rest from each app's theme and icon.","Turn it on",()->open("read"));
     else if(en&&always)row("Colour reading is on",last==Reader.SECURE?"The last app blocks screenshots, so its colours were guessed.":last==1||last==Reader.OFF?"Rang matches each app when the keyboard opens":"The last reading failed, so the colours were guessed.",badge("check",Look.MINT),null,null);
+    if(en&&run)row("Turn colour reading off","For bank apps that object to it. Rang keeps the colours it has read.",badge("visibility_off",Look.SKY),null,this::quiet);
     if(run&&installed(OLD))row("Remove the old Colour Reader","Rang now reads colours itself. Tap to open the old app's page, then Uninstall.",badge("delete",Look.PINK),chevron(),()->info(OLD));if(always)end();}
+  /** Off by choice, so setup and the keyboard don't ask for it back. */
+  private void quiet(){app.edit().putBoolean("skip3",true).apply();sp.edit().putBoolean("hushed",true).apply();Reader.sleep(this);toast("Colour reading is off");h.postDelayed(this::redraw,500);}
   private void tell(String icon,String s,String more,String act,Runnable r){LinearLayout c=card(k.tone(Look.AMBER));int ink=k.on(Look.AMBER);c.addView(lead(icon,s,ink,ink,k.tone(Look.AMBER)));TextView m=t(more,15,ink);m.setPadding(0,dp(10),0,dp(14));c.addView(m);c.addView(pill(act,"open_in_new",ink,k.tone(Look.AMBER),r));}
   private void info(String a){startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.fromParts("package",a,null)));}
   private boolean installed(String a){try{getPackageManager().getPackageInfo(a,0);return true;}catch(PackageManager.NameNotFoundException e){return false;}}
@@ -158,13 +165,25 @@ public class MainActivity extends Activity {
     if(!whole){if(!f.items.isEmpty())plain(c,"See what's new",()->open("updates"));return;}
     if(!f.items.isEmpty()){TextView e=t("WHAT'S NEW IN "+f.version,13,k.onPriC);e.setTypeface(Look.face(this,"bold"));e.setLetterSpacing(.08f);e.setPadding(0,dp(20),0,dp(10));c.addView(e);for(News.Item i:f.items)news(c,i,true,false);}}
   private void updates(){head("Updates","system_update",Look.MAIN);update(true);end();String v=Updater.version(this);long at=app.getLong("checked",0);
-    row("Version "+v,checking?"Checking GitHub":at==0?"Not checked yet":System.currentTimeMillis()-at<60000?"Checked just now":"Last checked "+android.text.format.DateUtils.getRelativeTimeSpanString(at,System.currentTimeMillis(),60000).toString().toLowerCase(Locale.ENGLISH),badge("smartphone",Look.SKY),null,null);
+    row("Version "+v,checking?"Checking GitHub":at==0?"Not checked yet":System.currentTimeMillis()-at<60000?"Checked just now":"Last checked "+android.text.format.DateUtils.getRelativeTimeSpanString(at,System.currentTimeMillis(),60000).toString().toLowerCase(Locale.ENGLISH),badge("smartphone",Look.SKY),null,this::tap);
     toggle("Check once a day","Also shows a line above the keys when a new version is ready",Sw.UPDATES).setOnCheckedChangeListener((x,o)->{sp.edit().putBoolean(Sw.UPDATES.key,o).apply();Updater.plan(this);});
     button(checking?"Checking":"Check for updates","sync",()->{if(checking)return;checking=true;redraw();Updater.check(this,ok->{checking=false;if(isDestroyed())return;if(!ok)toast("Couldn't reach GitHub. Check your internet.");else if(Updater.found(this)==null)toast("You have the latest version");if(page.equals("updates"))redraw();});});
     note("Rang uses the internet only for this. It asks GitHub for the latest version. It never sends what you type.");
     List<News.Release> l=News.all(this);News.Release me=News.find(l,News.plain(v));if(me!=null){title("What's new in "+me.version);for(News.Item i:me.items)news(col,i,false,true);}
     title("Earlier versions");for(News.Release r:l)if(r!=me)row(r.version+"  ·  "+r.date,r.titles(),badge(r.items.isEmpty()?"history":r.items.get(0).icon,Look.VIOLET),chevron(),()->open("news:"+r.version));
     button("All releases on GitHub","open_in_new",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(Updater.PAGE))));}
+  /** Five taps on the version turn on developer mode, as in Android's own settings. */
+  private int taps;
+  private void tap(){if(Sw.DEV.on(sp)){open("dev");return;}if(++taps<5){if(taps>1)toast(5-taps==1?"1 more tap for developer mode":5-taps+" more taps for developer mode");return;}taps=0;sp.edit().putBoolean(Sw.DEV.key,true).apply();toast("Developer mode is on");open("dev");}
+  private void dev(){head("Developer","code",Look.SKY);toggle("Developer mode","Shows this page in Settings",Sw.DEV).setOnCheckedChangeListener((x,o)->{sp.edit().putBoolean(Sw.DEV.key,o).apply();if(!o)open("settings");else redraw();});
+    title("Colour reading only when needed");if(!Reader.possible()){note("Reading colours needs Android 11 or later.");return;}
+    int s=Dev.step(this);if(s==Dev.DONE){toggle("Turn on for each picture only","Turns colour reading on when the keyboard opens, and off once the colours are read",Sw.BLINK).setOnCheckedChangeListener((x,o)->{sp.edit().putBoolean(Sw.BLINK.key,o).apply();if(o)Reader.sleep(this);});
+      if(!Sw.READ.on(sp))note("Match each app's exact colours is off under Colours, so Rang takes no pictures.");
+      note("Rang has the permission it needs, and keeps it after a restart. You can stop Shizuku and turn off Developer options now. Some bank apps object to those too.");note("Bank and payment apps are skipped. You can change that for each app under Colours.");return;}
+    if(s==Dev.INSTALL)tell("download","Install Shizuku","Shizuku is a free app that can give Rang one extra permission: to change secure settings. Rang uses it only to turn its own colour reading on and off.","Get Shizuku",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(Dev.SITE))));
+    else if(s==Dev.START)tell("rocket_launch","Start Shizuku","Open Shizuku and follow its steps to start it. Then come back here.","Open Shizuku",()->{Intent i=getPackageManager().getLaunchIntentForPackage(Dev.APP);if(i!=null)startActivity(i);else info(Dev.APP);});
+    else tell("key","Allow Rang in Shizuku","Shizuku asks you first, then gives Rang the permission to change secure settings. Rang uses it only to turn its own colour reading on and off. You need to do this once.","Allow",()->Dev.allow(this,e->{if(isDestroyed())return;if(e!=null)ask(e).setPositiveButton("OK",null).show();else{Reader.sleep(this);toast("Done");}if(page.equals("dev"))redraw();}));
+    String cmd="adb shell pm grant "+getPackageName()+" "+Dev.PERM;title("Or use a computer");note("Connect the phone with USB debugging on, run this once, then come back here:\n"+cmd);button("Copy the command","content_copy",()->{getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("command",cmd));toast("Copied");});}
   private void news(String v){boolean own=v==null;String me=News.plain(Updater.version(this));News.Release r=News.find(News.all(this),own?me:v);if(own){app.edit().putString("seen",Updater.version(this)).apply();}if(r==null){page="updates";updates();return;}
     TextView e=big("Rang "+r.version);e.setTextSize(42);e.setGravity(Gravity.CENTER);e.setPadding(0,dp(28),0,0);col.addView(e);TextView s=t((r.version.equals(me)?"What's new · ":"")+r.date,15,k.soft);s.setGravity(Gravity.CENTER);s.setPadding(0,dp(2),0,dp(24));col.addView(s);for(News.Item i:r.items)news(col,i,false,true);}
   /** One change: an icon, a title and a line. Tap it to read the rest. */

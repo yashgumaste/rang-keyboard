@@ -14,7 +14,7 @@ An Android keyboard that takes on the colours of the app you are typing in. The 
 - A switch for every optional feature
 - **Updates inside the app**, with a card for every change, and setup in three numbered steps
 - Its own screens in Material 3 Expressive, light or dark, with a choice of accent colours
-- Plain Java with no libraries
+- Plain Java, with one small library, the [Shizuku](https://github.com/RikkaApps/Shizuku-API) client, for developer mode
 
 Autocorrect and swiping work in English letters only. The Devanagari layout types letters, and suggests words, and next words, it has learned from you.
 
@@ -32,6 +32,20 @@ Rang can guess an app's colours from its theme and icon. To match them exactly, 
 
 On Android 13 or later you may see **Restricted setting** when you turn it on, because Rang doesn't come from a store. Close the message, open App info for Rang, tap ⋮ at the top right and choose **Allow restricted settings**. Then turn it on in Accessibility. Rang's setup shows these steps too.
 
+Rang keeps the colours it has read, so you can turn colour reading off again and only turn it on now and then.
+
+### Bank and payment apps
+
+Some bank and payment apps warn you, or refuse to work, while any app has accessibility access. Rang's home screen has **Turn colour reading off** for that. Android doesn't let an app turn its own accessibility access back on, so you do that in Settings.
+
+**Developer mode** gets around the switching by hand. Tap the version number under Settings, Updates five times, then follow the steps on the Developer page. [Shizuku](https://shizuku.rikka.app/) gives Rang the `WRITE_SECURE_SETTINGS` permission once, or you give it from a computer:
+
+```sh
+adb shell pm grant com.rang.keyboard android.permission.WRITE_SECURE_SETTINGS
+```
+
+Rang then turns colour reading on when the keyboard opens and off as soon as the colours are read, and skips bank and payment apps. It uses the permission for nothing else, see [`Dev.java`](android/keyboard/java/com/rang/keyboard/Dev.java) and [`Reader.java`](android/keyboard/java/com/rang/keyboard/Reader.java). The permission stays after a restart, so Shizuku and Developer options can be turned off afterwards.
+
 Version 1 did this in a second app, Rang Colour Reader. Version 2 doesn't need it, so you can uninstall it.
 
 ## Privacy
@@ -42,7 +56,7 @@ Voice typing works through your phone: Rang asks for the microphone the first ti
 
 ## Build
 
-You need a JDK, `zip`, and the Android SDK with `platforms;android-35` and `build-tools;35.0.0`.
+You need a JDK, `zip`, `unzip`, `curl`, and the Android SDK with `platforms;android-35` and `build-tools;35.0.0`.
 
 ```sh
 export ANDROID_HOME=/path/to/sdk

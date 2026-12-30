@@ -21,7 +21,17 @@ public class Reader extends AccessibilityService {
   static boolean enabled(Context c){String on=Settings.Secure.getString(c.getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);if(on==null)return false;
     ComponentName n=new ComponentName(c,Reader.class);for(String s:on.split(":"))if(n.equals(ComponentName.unflattenFromString(s)))return true;return false;}
 
-  @Override protected void onServiceConnected(){me=this;}
+  /** What is waiting for the service to start. */
+  private static Runnable then;
+  /** Switches the service on, which only works with the permission in Dev. */
+  static void wake(Context c,Runnable r){then=r;if(me!=null)return;try{ContentResolver q=c.getContentResolver();String on=Settings.Secure.getString(q,Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),n=new ComponentName(c,Reader.class).flattenToString();
+      if(!enabled(c))Settings.Secure.putString(q,Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,on==null||on.isEmpty()?n:on+":"+n);Settings.Secure.putInt(q,Settings.Secure.ACCESSIBILITY_ENABLED,1);}catch(SecurityException e){then=null;}}
+  /** Switches the service off. An app may always do this to its own running service. Other apps' services stay as they are. */
+  static void sleep(Context c){then=null;Reader r=me;me=null;if(r!=null){r.disableSelf();return;}
+    if(Dev.granted(c)&&enabled(c)){StringBuilder b=new StringBuilder();ComponentName n=new ComponentName(c,Reader.class);for(String s:Settings.Secure.getString(c.getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).split(":"))if(!n.equals(ComponentName.unflattenFromString(s)))b.append(b.length()==0?"":":").append(s);
+      Settings.Secure.putString(c.getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,b.toString());}}
+
+  @Override protected void onServiceConnected(){me=this;Runnable r=then;then=null;if(r!=null)r.run();else if(Dev.on(this,Conf.sp(this)))sleep(this);}
   @Override public boolean onUnbind(Intent i){if(me==this)me=null;return super.onUnbind(i);}
   @Override public void onDestroy(){if(me==this)me=null;ex.shutdown();super.onDestroy();}
   @Override public void onAccessibilityEvent(AccessibilityEvent e){}
