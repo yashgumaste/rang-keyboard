@@ -31,3 +31,29 @@ wordfreq includes data from [Google Books Ngrams](http://books.google.com/ngrams
 `android/keyboard/assets/emoji.txt` was made by `prototype-src/emoji.py` from [unicode-emoji-json](https://github.com/muan/unicode-emoji-json) by Mu-An Chiou, under the [MIT licence](https://github.com/muan/unicode-emoji-json/blob/main/LICENSE). It holds only the emoji characters in their Unicode order. The pictures come from the phone's own font.
 
 `android/keyboard/assets/emoji-words.txt` was made by `prototype-src/emojiwords.py`. Most of its words were chosen by hand, and the rest are emoji names from the same source.
+
+# Shizuku client
+
+Developer mode uses the [Shizuku API](https://github.com/RikkaApps/Shizuku-API) client, version 13.1.5, which `android/build.sh` downloads from Maven Central. It is under the MIT licence:
+
+> MIT License
+>
+> Copyright (c) 2021 RikkaW
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.

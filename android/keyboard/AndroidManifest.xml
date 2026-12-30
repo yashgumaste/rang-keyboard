@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.rang.keyboard" android:versionCode="7" android:versionName="3.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.rang.keyboard" android:versionCode="8" android:versionName="3.2">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <!-- Only asked for when you switch on "Keep new screenshots" -->
   <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
@@ -10,7 +10,10 @@
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-  <queries><intent><action android:name="android.speech.RecognitionService"/></intent><package android:name="com.rang.reader"/><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
+  <!-- Android gives this only through Shizuku or a computer. In developer mode, Rang uses it to turn its own colour reading on and off, see Dev.java -->
+  <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
+  <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
+  <queries><package android:name="moe.shizuku.privileged.api"/><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="upi"/></intent><intent><action android:name="android.speech.RecognitionService"/></intent><package android:name="com.rang.reader"/><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
   <application android:label="Rang Keyboard" android:icon="@mipmap/ic" android:theme="@style/App" android:allowBackup="false" android:usesCleartextTraffic="false">
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -25,6 +28,9 @@
       <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
       <meta-data android:name="android.accessibilityservice" android:resource="@xml/svc"/>
     </service>
+    <!-- Shizuku answers here. Only the phone's shell can call it. -->
+    <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="com.rang.keyboard.shizuku" android:exported="true" android:multiprocess="false" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
+    <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true"/>
     <service android:name=".Updater$Daily" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
     <receiver android:name=".Updater$Result" android:exported="false"/>
     <provider android:name=".ClipFiles" android:authorities="com.rang.keyboard.clips" android:exported="false" android:grantUriPermissions="true"/>
