@@ -14,7 +14,8 @@ final class Lang {
       +"alot=a_lot aswell=as_well infact=in_fact atleast=at_least incase=in_case eachother=each_other thankyou=thank_you").split(" ");for(String s:f){int i=s.indexOf('=');FIX.put(s.substring(0,i),s.substring(i+1).replace('_',' '));}}
 
   private volatile W[] words=new W[0];private volatile Map<String,W> set=new HashMap<>();private volatile String bi="";
-  Learn learn;boolean indian=true,own=true;
+  Learn learn;boolean indian=true,own=true;/** Words never to offer or to correct to, in lower case. */Set<String> blocked=Collections.emptySet();
+  private boolean no(String s){return!blocked.isEmpty()&&blocked.contains(s.toLowerCase(Locale.ENGLISH));}
   /** Middles of the letter keys, from the keyboard on screen. */
   float[][] mid=new float[26][];
 
@@ -27,20 +28,20 @@ final class Lang {
   boolean knows(String l){W w=set.get(l);return w!=null&&(indian||!w.indian)||own&&learn!=null&&learn.knows(l);}
 
   /** A lower case word as it should be written, or null if it is neither in the lists nor one of yours. */
-  String show(String l){W w=set.get(l);if(w!=null&&(indian||!w.indian))return w.show.equals("i")||w.show.startsWith("i'")?"I"+w.show.substring(1):w.show;return own&&learn!=null&&learn.knows(l)?l:null;}
+  String show(String l){if(no(l))return null;W w=set.get(l);if(w!=null&&(indian||!w.indian))return w.show.equals("i")||w.show.startsWith("i'")?"I"+w.show.substring(1):w.show;return own&&learn!=null&&learn.knows(l)?l:null;}
 
   /** What was typed, then the fix, then the likeliest completions. taps may be null. */
   Found look(String typed,List<Tap> taps,boolean auto){Found f=new Found();boolean abc=typed.isEmpty()||typed.charAt(0)<0x900||typed.charAt(0)>0x97f;String l=typed.toLowerCase(Locale.ENGLISH);f.show.add(typed);if(l.isEmpty())return f;String quick=FIX.get(l);boolean mine=learn!=null&&own&&learn.knows(l);
     LinkedHashSet<String> o=new LinkedHashSet<>();
-    if(quick!=null&&!mine){String s=l.equals("i")?quick:cased(typed,quick);if(!s.equals(typed)){if(auto)f.fix=s;o.add(s);}}
+    if(quick!=null&&no(quick))quick=null;if(quick!=null&&!mine){String s=l.equals("i")?quick:cased(typed,quick);if(!s.equals(typed)){if(auto)f.fix=s;o.add(s);}}
     else if(abc&&l.length()>2&&!knows(l)){List<Hit> h=near(l,taps);if(!h.isEmpty()){Hit a=h.get(0);if(auto&&!drawn(l)&&sure(l,h)&&!shouty(typed))f.fix=cased(typed,a.w.show);for(int i=0;i<h.size()&&i<2;i++)if(h.get(i).cost<6.5f)o.add(cased(typed,h.get(i).w.show));}}
-    if(o.size()<2&&own&&learn!=null)for(String w:learn.mine()){if(o.size()>=2)break;if(w.length()>l.length()&&w.startsWith(l))o.add(cased(typed,w));}
-    W same=set.get(l);if(same!=null&&same.offer&&(indian||!same.indian)&&!same.show.equals(same.s))o.add(cased(typed,same.show));
-    for(W w:words){if(o.size()>=3)break;if(w.offer&&w.s.length()>l.length()&&(indian||!w.indian)&&w.s.startsWith(l))o.add(cased(typed,w.show));}
+    if(o.size()<2&&own&&learn!=null)for(String w:learn.mine()){if(o.size()>=2)break;if(w.length()>l.length()&&w.startsWith(l)&&!no(w))o.add(cased(typed,w));}
+    W same=set.get(l);if(same!=null&&same.offer&&(indian||!same.indian)&&!same.show.equals(same.s)&&!no(l))o.add(cased(typed,same.show));
+    for(W w:words){if(o.size()>=3)break;if(w.offer&&w.s.length()>l.length()&&(indian||!w.indian)&&w.s.startsWith(l)&&!no(w.s))o.add(cased(typed,w.show));}
     for(String s:o)if(f.show.size()<3&&!f.show.contains(s))f.show.add(s);return f;}
   /** The likeliest words for a swipe across the letters, best first. */
-  List<String> glide(float[] xs,float[] ys,int n,float tall){Glide g=new Glide(xs,ys,n,mid,tall,4);for(W w:words)if(w.offer&&(indian||!w.indian))g.add(w.s,w.show,w.z);
-    if(own&&learn!=null)for(String s:learn.mine())if(!set.containsKey(s))g.add(s,s,42);return g.words();}
+  List<String> glide(float[] xs,float[] ys,int n,float tall){Glide g=new Glide(xs,ys,n,mid,tall,4);for(W w:words)if(w.offer&&(indian||!w.indian)&&!no(w.s))g.add(w.s,w.show,w.z);
+    if(own&&learn!=null)for(String s:learn.mine())if(!set.containsKey(s)&&!no(s))g.add(s,s,42);return g.words();}
   /** Capitals inside a word are deliberate: a name, a code or an abbreviation. */
   private static boolean shouty(String t){for(int i=1;i<t.length();i++)if(Character.isUpperCase(t.charAt(i)))return!t.equals(t.toUpperCase(Locale.ENGLISH))||t.length()<5;return false;}
   /** "yesss", "hmmm": stretched on purpose. */
@@ -49,8 +50,8 @@ final class Lang {
   private static boolean sure(String l,List<Hit> h){Hit a=h.get(0);int n=l.length();float most=n==3?2.7f:n==4?3.4f:n==5?4f:n<8?5.2f:6.4f;if(a.cost>most||a.w.z<(n<=4?42:n<=5?36:30))return false;return h.size()<2||h.get(1).score-a.score>(n<=4?.7f:.35f);}
 
   private List<Hit> near(String l,List<Tap> taps){int n=l.length();if(n>24)return Collections.emptyList();float[][] sub=costs(l,taps);List<Hit> best=new ArrayList<>();float cut=9;float[] a=new float[27],b=new float[27],c=new float[27];int span=n<4?1:2;
-    for(W w:words){if(!w.offer||w.indian&&!indian)continue;cut=add(best,w,w.s,l,sub,a,b,c,span,cut);}
-    if(own&&learn!=null)for(String s:learn.mine())if(!set.containsKey(s))cut=add(best,new W(s,s,42,true,false),s,l,sub,a,b,c,span,cut);return best;}
+    for(W w:words){if(!w.offer||w.indian&&!indian||no(w.s))continue;cut=add(best,w,w.s,l,sub,a,b,c,span,cut);}
+    if(own&&learn!=null)for(String s:learn.mine())if(!set.containsKey(s)&&!no(s))cut=add(best,new W(s,s,42,true,false),s,l,sub,a,b,c,span,cut);return best;}
   private float add(List<Hit> best,W w,String s,String l,float[][] sub,float[] a,float[] b,float[] c,int span,float cut){int m=s.length(),n=l.length();if(m>25||Math.abs(m-n)>span)return cut;float base=(70-w.z)*.127f;if(base>=cut)return cut;
     char f=s.charAt(0);if(f!=l.charAt(0)&&(f<'a'||f>'z'||sub[0][f-'a']>3.4f)&&(n<2||f!=l.charAt(1)))return cut;
     float d=dist(l,s,sub,a,b,c,cut-base);float t=d+base;if(t>=cut)return cut;Hit h=new Hit();h.w=w;h.cost=d;h.score=t;int i=0;while(i<best.size()&&best.get(i).score<=t)i++;best.add(i,h);if(best.size()>3)best.remove(3);return best.size()<3?9:best.get(2).score;}

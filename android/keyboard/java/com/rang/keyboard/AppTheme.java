@@ -15,9 +15,9 @@ final class AppTheme {
   /** Stored as background, accent, send button, time, then other accents. Version 1 stored only the first two. */
   static AppTheme saw(Context c,SharedPreferences sp,String pkg){String s=sp.getString(key(c,"saw",pkg),null);if(s==null)return null;String[] v=s.split(",");AppTheme t=new AppTheme();t.how=SAVED;
     t.bg=Integer.parseInt(v[0]);t.ac=Integer.parseInt(v[1]);if(v.length>3){t.send=Integer.parseInt(v[2]);t.at=Long.parseLong(v[3]);t.more=new int[v.length-4];for(int i=4;i<v.length;i++)t.more[i-4]=Integer.parseInt(v[i]);}return t;}
-  /** Keeps what Sampler found. */
+  /** Uses what Sampler found, and keeps it unless Rang is incognito. */
   static AppTheme keep(Context c,SharedPreferences sp,String pkg,int[] r){AppTheme t=new AppTheme();t.how=FRESH;t.at=System.currentTimeMillis();t.bg=r[0];t.ac=r[1]!=0?r[1]:AppColors.guess(c,pkg)[1];t.send=r[2];t.more=Arrays.copyOfRange(r,3,r.length);
-    StringBuilder b=new StringBuilder().append(t.bg).append(',').append(t.ac).append(',').append(t.send).append(',').append(t.at);for(int m:t.more)b.append(',').append(m);sp.edit().putString(key(c,"saw",pkg),b.toString()).apply();return t;}
+    if(Conf.incognito(sp))return t;StringBuilder b=new StringBuilder().append(t.bg).append(',').append(t.ac).append(',').append(t.send).append(',').append(t.at);for(int m:t.more)b.append(',').append(m);sp.edit().putString(key(c,"saw",pkg),b.toString()).apply();return t;}
   int[] shades(){int[] o=Arrays.copyOf(more,more.length+2);o[more.length]=ac;o[more.length+1]=send==0?ac:send;return o;}
   String words(){switch(how){case YOURS:return"Chosen by you";case FRESH:return"Read from the screen just now";case GUESS:return"Guessed from the app's theme and icon";
       default:if(at==0)return"Saved by version 1";long m=(System.currentTimeMillis()-at)/60000;return"Read from the screen "+(m<2?"just now":m<60?m+" minutes ago":m<120?"an hour ago":m<48*60?m/60+" hours ago":m/1440+" days ago");}}

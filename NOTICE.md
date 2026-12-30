@@ -26,6 +26,14 @@ wordfreq includes data from [Google Books Ngrams](http://books.google.com/ngrams
 
 `title.ttf`, `bold.ttf` and `text.ttf` in `android/keyboard/assets/fonts` are made from [Roboto Flex](https://github.com/googlefonts/roboto-flex), under the [SIL Open Font License 1.1](https://openfontlicense.org). `android/tools/fonts.py` cut them down to Latin letters and three fixed styles.
 
+The fonts for the keys are under the same licence, which is in `android/keyboard/assets/fonts/OFL.txt`. The same script cut them down, changed the size of some and renamed them:
+
+- `key-cond.ttf`: [Roboto Condensed](https://github.com/googlefonts/roboto-classic), copyright 2011 The Roboto Project Authors
+- `key-serif.ttf`: [Noto Serif](https://github.com/notofonts/latin-greek-cyrillic), copyright 2022 The Noto Project Authors
+- `key-type.ttf`: [Courier Prime](https://github.com/quoteunquoteapps/CourierPrime), copyright 2015 The Courier Prime Project Authors
+- `key-casual.ttf`: [Comic Neue](https://github.com/crozynski/comicneue), copyright 2014 The Comic Neue Project Authors
+- `key-cursive.ttf`: [Dancing Script](https://github.com/googlefonts/DancingScript), copyright 2016 The Dancing Script Project Authors, with Reserved Font Name 'Dancing Script'
+
 # Emoji list
 
 `android/keyboard/assets/emoji.txt` was made by `prototype-src/emoji.py` from [unicode-emoji-json](https://github.com/muan/unicode-emoji-json) by Mu-An Chiou, under the [MIT licence](https://github.com/muan/unicode-emoji-json/blob/main/LICENSE). It holds only the emoji characters in their Unicode order. The pictures come from the phone's own font.

@@ -2,6 +2,7 @@
 
 An Android keyboard that takes on the colours of the app you are typing in. The background matches the colour around the text box, and the keys pick up the app's accent colour.
 
+- **Incognito**: tap the mask and Rang learns and keeps nothing until you tap it again
 - **Touch zones** sized by how often each letter is used, which then move to where you really press
 - **Next word suggestions** that follow how you write, and **emojis** for the word you just typed
 - **Autocorrect** that one backspace undoes, and that knows common Hinglish and Marathi words
@@ -10,6 +11,7 @@ An Android keyboard that takes on the colours of the app you are typing in. The 
 - **Voice typing** through the phone's own speech service, with a live waveform
 - **Text shortcuts**, answers to sums as you type them, and a heatmap of the letters you use
 - **Clipboard** for text, pictures and screenshots, with search, that picks out codes, phone numbers, links, emails and UPI IDs
+- **Off until you switch them on:** swipe left on backspace for a word or up for everything, with undo; select text or go one-handed from the space bar; a row of edit buttons; dimmer colours at night; blocked words; a split keyboard for wide screens; typing stats; other fonts on the keys
 - Your own long press time, a number row, a number pad, four key shapes, one shape per app if you like, and a resizable keyboard
 - A switch for every optional feature
 - **Updates inside the app**, with a card for every change, and setup in three numbered steps
@@ -52,7 +54,7 @@ Version 1 did this in a second app, Rang Colour Reader. Version 2 doesn't need i
 
 Rang uses the internet for one thing: getting its own updates from this repository. Once a day it asks GitHub for the latest release, and it downloads the new version when you tap Download. Android asks you before anything is installed. Rang sends nothing you type and nothing about you, although GitHub sees your IP address, as any website does. All of it is in [`Updater.java`](android/keyboard/java/com/rang/keyboard/Updater.java), and the daily check has a switch under Settings, Updates. Versions before 3.0 had no internet permission.
 
-Voice typing works through your phone: Rang asks for the microphone the first time you tap it, and your phone's speech service, usually Google's, turns the speech into text and may use the internet to do it. A setting asks it to work offline. What it learns, including which words you write after each other, is stored on the phone, never in password boxes or in private tabs that ask keyboards not to learn, and you can delete it in settings. Access to photos is only asked for if you switch on new screenshots in the clipboard.
+Voice typing works through your phone: Rang asks for the microphone the first time you tap it, and your phone's speech service, usually Google's, turns the speech into text and may use the internet to do it. A setting asks it to work offline. What it learns, including which words you write after each other, is stored on the phone, never in password boxes, in private tabs that ask keyboards not to learn or while Rang is incognito, and you can delete it in settings. Incognito also keeps what you copy out of Rang's clipboard, and doesn't note which apps you type in or their colours. It has no effect on the app you type in or on your phone's own clipboard. Access to photos is only asked for if you switch on new screenshots in the clipboard.
 
 ## Build
 
@@ -68,7 +70,7 @@ The APK is written to `android/out/keyboard.apk`. If `android/rang.jks` does not
 
 The official signing key is not in this repository. Android won't install a build signed with a different key over an official one, so uninstall the official one first.
 
-`android/test/run.sh` checks autocorrect, next words, swiping, sums and colour reading on a desktop, without a phone.
+`android/test/run.sh` checks autocorrect, next words, swiping, sums, the split keyboard and colour reading on a desktop, without a phone.
 
 ## Release
 
