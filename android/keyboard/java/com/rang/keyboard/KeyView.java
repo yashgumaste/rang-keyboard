@@ -7,7 +7,7 @@ final class KeyView extends View {
   interface Out{void key(String k,float x,float y);void repeatBack();void digit(String d);/** by: characters to the right. select: take the text on the way with it. */void cursor(int by,boolean select);/** Backspace was swiped: up for everything, left for a word. */void wipe(boolean all);/** The space bar was flicked, -1 left or 1 right. */void flick(int way);void pick();void settings();int[] next();float[][] touch();/** The letter keys have new places. */void laid();boolean swipes();/** A swipe across letters, in key widths and row heights. tall is a row in key widths. */void glide(float[] x,float[] y,int n,float tall);}
   static final int LETTERS=0,SYMBOLS=1,MORE=2,PAD=3;
   private static final class K{String k;Path p;float x,y,f;RectF hit;/** Where the sign for holding goes, and what that was worked out for. */float hx,hy,/** The size of that sign, and the middle and size of the letter below it. */hz,ty,tz;String hs;}
-  private static final class T{String k;float x0,y0,x,y,/** Where the finger is now. */nx,ny;long at;int words;boolean done,glide,may,/** A swipe on backspace has begun. */gest,/** Lifting the finger now deletes everything. */arm,slide,/** The space bar selects text. */sel;/** What holding the key typed. */String held;}
+  private static final class T{String k;float x0,y0,x,y,/** Where the finger is now. */nx,ny;/** When it came down, and was last seen. */long at,seen;int words;boolean done,glide,may,/** A swipe on backspace has begun. */gest,/** Lifting the finger now deletes everything. */arm,slide,/** The space bar selects text. */sel;/** What holding the key typed. */String held;}
   private static final class Wave{K k;float x,y;long at;}
   final Out out;final float d;Conf cf;Palette pal;int page,shift;String enter=Icon.ENTER;
   /** Incognito, which the space bar says. */boolean priv;
@@ -132,7 +132,7 @@ final class KeyView extends View {
   private final Runnable rep=new Runnable(){public void run(){out.repeatBack();h.postDelayed(this,52);}};private Runnable hold;
   private void stop(){h.removeCallbacks(rep);if(hold!=null)h.removeCallbacks(hold);hold=null;}
   private void end(int id){T t=ts.remove(id);if(t==null)return;stop();if(t.glide)glided();else if(t.arm)out.wipe(true);
-    else if(!t.done&&t.k.equals("space")&&flicks()&&SystemClock.uptimeMillis()-t.at<FLICK&&Math.abs(t.nx-t.x0)>56*d&&Math.abs(t.ny-t.y0)<Math.abs(t.nx-t.x0)*.6f)out.flick(t.nx<t.x0?-1:1);
+    else if(!t.done&&t.k.equals("space")&&flicks()&&t.seen-t.at<FLICK&&Math.abs(t.nx-t.x0)>56*d&&Math.abs(t.ny-t.y0)<Math.abs(t.nx-t.x0)*.6f)out.flick(t.nx<t.x0?-1:1);
     else if(!t.done)out.key(t.k,Engine.shut(base==null?live:base,t.x-ox,t.y-ly,gap)/(pw/10),(t.y-ly)/rh);invalidate();}
   /** A quick swipe on the space bar is a flick for this long, in milliseconds. After that it moves the cursor. */
   private static final int FLICK=200;
@@ -149,7 +149,7 @@ final class KeyView extends View {
   void cancel(){stop();ts.clear();waves.clear();invalidate();}
   @Override public boolean onTouchEvent(MotionEvent e){int i=e.getActionIndex(),id=e.getPointerId(i);if(live==null)return true;
     switch(e.getActionMasked()){
-      case MotionEvent.ACTION_DOWN:case MotionEvent.ACTION_POINTER_DOWN:{if(bar&&e.getY(i)<by)break;for(Integer o:new ArrayList<>(ts.keySet()))end(o);final T t=new T();t.x0=t.x=t.nx=e.getX(i);t.y0=t.y=t.ny=e.getY(i);t.at=e.getEventTime();t.k=find(t.x,t.y);t.may=page==LETTERS&&!deva&&!bar&&Engine.li(t.k)>=0&&out.swipes();if(t.may){gn=0;trace(t.x,t.y,e.getEventTime());}ts.put(id,t);
+      case MotionEvent.ACTION_DOWN:case MotionEvent.ACTION_POINTER_DOWN:{if(bar&&e.getY(i)<by)break;for(Integer o:new ArrayList<>(ts.keySet()))end(o);final T t=new T();t.x0=t.x=t.nx=e.getX(i);t.y0=t.y=t.ny=e.getY(i);t.at=t.seen=e.getEventTime();t.k=find(t.x,t.y);t.may=page==LETTERS&&!deva&&!bar&&Engine.li(t.k)>=0&&out.swipes();if(t.may){gn=0;trace(t.x,t.y,e.getEventTime());}ts.put(id,t);
         if(cf.on(Sw.BUZZ))performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
         if(cf.on(Sw.RIPPLE)){Wave w=new Wave();w.k=key(t.k);w.x=t.x-ox;w.y=t.y;w.at=SystemClock.uptimeMillis();if(w.k!=null)waves.add(w);}
         if(t.k.equals("back")&&(cf.on(Sw.WIPE)||cf.on(Sw.DELWORD)))later(t,380,()->{out.key("back",0,0);h.postDelayed(rep,52);});
@@ -167,7 +167,7 @@ final class KeyView extends View {
             if(!t.done&&hold!=null&&Math.hypot(x-t.x0,y-t.y0)>pw/10*.3f)stop();
             if(!t.glide&&!t.done&&Math.hypot(x-t.x0,y-t.y0)>pw/10*.75f){stop();t.glide=t.done=true;}if(t.glide)invalidate();}
           else if(!t.done&&page!=PAD&&t.k.length()==1&&y>=ly&&y<by&&Math.abs(x-t.x)>14*d){String k=find(x,y);if(k.length()==1&&!k.equals(t.k)){stop();t.k=k;t.x=x;t.y=y;invalidate();}}}break;
-      case MotionEvent.ACTION_UP:case MotionEvent.ACTION_POINTER_UP:{T t=ts.get(id);if(t!=null){t.nx=e.getX(i);t.ny=e.getY(i);}end(id);break;}
+      case MotionEvent.ACTION_UP:case MotionEvent.ACTION_POINTER_UP:{T t=ts.get(id);if(t!=null){t.nx=e.getX(i);t.ny=e.getY(i);t.seen=e.getEventTime();}end(id);break;}
       case MotionEvent.ACTION_CANCEL:cancel();}
     return true;}
 }
