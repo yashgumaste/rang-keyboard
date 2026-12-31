@@ -10,7 +10,8 @@ final class Conf {
     SWIPE("swipe",true),TRAIL("trail",true),SUGGEST("suggest",true),NEXT("next",true),EMOSUG("emoSug",true),AUTO("auto",true),TOUCH("touch",true),OWN("own",true),INDIAN("indian",true),CAPS("caps",true),DOT("dot",true),CUTS("cuts",true),SUMS("sums",true),HEAT("heat",true),VOICE("voice",true),LOCAL("local",false),
     CLIP("clip",true),PICS("pics",true),SHOTS("shots",false),PICKS("picks",true),
     READ("read",true),WARN("warn",true),SEND("send",true),RIPPLE("ripple",true),POPS("pops",true),BUZZ("buzz",true),ZONES("zones",false),UPDATES("updates",true),DEV("dev",false),BLINK("blink",true),
-    /* new in 4.0 */INCOG("incog",true),DELWORD("delWord",false),WIPE("wipe",false),SELECT("select",false),FLICK("flick",false),EDITS("edits",false),DIM("dim",false),BLOCK("block",false),SPLIT("split",false),STATS("stats",false),FONT("font",false);
+    /* new in 4.0 */INCOG("incog",true),DELWORD("delWord",false),WIPE("wipe",false),SELECT("select",false),FLICK("flick",false),EDITS("edits",false),DIM("dim",false),BLOCK("block",false),SPLIT("split",false),STATS("stats",false),FONT("font",false),
+    /* new in 4.1 */HOLDCAPS("holdCaps",true);
     final String key;final boolean def;Sw(String k,boolean d){key=k;def=d;}
     boolean on(SharedPreferences p){return p.getBoolean(key,def);}
   }

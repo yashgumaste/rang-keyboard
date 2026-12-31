@@ -4,12 +4,12 @@ import com.rang.keyboard.Conf.Sw;
 import java.util.*;
 final class KeyView extends View {
   /** x and y say where a letter was touched, in key widths and row heights from the top left letter's corner. */
-  interface Out{void key(String k,float x,float y);void repeatBack();void digit(String d);/** by: characters to the right. select: take the text on the way with it. */void cursor(int by,boolean select);/** Backspace was swiped: up for everything, left for a word. */void wipe(boolean all);/** The space bar was flicked, -1 left or 1 right. */void flick(int way);void pick();void settings();int[] next();float[][] touch();/** The letter keys have new places. */void laid();boolean swipes();/** A swipe across letters, in key widths and row heights. tall is a row in key widths. */void glide(float[] x,float[] y,int n,float tall);}
+  interface Out{void key(String k,float x,float y);void repeatBack();void digit(String d);/** by: characters to the right. select: take the text on the way with it. */void cursor(int by,boolean select);/** Backspace was swiped: up for everything, left for a word. */void wipe(boolean all);/** The space bar was flicked, -1 left or 1 right. */void flick(int way);void pick();void settings();int[] next();float[][] touch();/** The letter keys have new places. */void laid();boolean swipes();/** Caps was held while typing, and has been let go. */void lowered();/** A swipe across letters, in key widths and row heights. tall is a row in key widths. */void glide(float[] x,float[] y,int n,float tall);}
   static final int LETTERS=0,SYMBOLS=1,MORE=2,PAD=3;
   private static final class K{String k;Path p;float x,y,f;RectF hit;/** Where the sign for holding goes, and what that was worked out for. */float hx,hy,/** The size of that sign, and the middle and size of the letter below it. */hz,ty,tz;String hs;}
   private static final class T{String k;float x0,y0,x,y,/** Where the finger is now. */nx,ny;/** When it came down, and was last seen. */long at,seen;int words;boolean done,glide,may,/** A swipe on backspace has begun. */gest,/** Lifting the finger now deletes everything. */arm,slide,/** The space bar selects text. */sel;/** What holding the key typed. */String held;}
   private static final class Wave{K k;float x,y;long at;}
-  final Out out;final float d;Conf cf;Palette pal;int page,shift;String enter=Icon.ENTER;
+  final Out out;final float d;Conf cf;Palette pal;int page,shift;/** What shift was before caps was held for typing, or -1. */private int was=-1;String enter=Icon.ENTER;
   /** Incognito, which the space bar says. */boolean priv;
   /** Only the bottom row, with ABC where the emoji key was, while a panel covers the rest. */
   boolean bar;boolean phone;/** The letters are Devanagari. joins: the letter before the cursor can take a vowel sign. */boolean deva,joins;
@@ -72,14 +72,19 @@ final class KeyView extends View {
   float[][] middles(){float[][] o=new float[26][];if(base!=null&&page==LETTERS)for(Engine.Site s:base.s){int l=Engine.li(s.k);if(l>=0)o[l]=new float[]{s.x/(pw/10),s.y/rh};}return o;}
 
   private boolean fn(String k){switch(k){case"shift":case"back":case"page":case"emoji":case"abc":case"pad":case"sym":case"lang":case"edUndo":case"edRedo":case"edAll":case"edCut":case"edCopy":case"edPaste":return true;case",":case".":return page==LETTERS;}return false;}
-  String label(String k){if(k.startsWith("emo")&&k.length()==4)return emos[k.charAt(3)-'0'];if(deva&&page==LETTERS&&!bar){if(shift>0){int n="1234567890".indexOf(k);return n>=0&&k.length()==1?""+"१२३४५६७८९०".charAt(n):k.equals(".")?"।":Engine.up(k);}return joins?k:Engine.full(k);}return shift>0&&page==LETTERS&&k.length()==1?k.toUpperCase(Locale.ENGLISH):k;}
+  /** The finger that is holding caps, so that letters tapped with another finger come out as capitals. */
+  private Integer holder(){if(page==LETTERS&&!bar&&cf.on(Sw.HOLDCAPS))for(Map.Entry<Integer,T> e:ts.entrySet())if(e.getValue().k.equals("shift"))return e.getKey();return null;}
+  private boolean up(){return shift>0||holder()!=null;}
+  /** Once every finger is off, caps goes back: on if it was locked, otherwise off. A letter that is still down when caps is let go stays a capital. */
+  private void lower(){if(was<0||!ts.isEmpty())return;shift=was==2?2:0;was=-1;out.lowered();}
+  String label(String k){if(k.startsWith("emo")&&k.length()==4)return emos[k.charAt(3)-'0'];if(deva&&page==LETTERS&&!bar){if(up()){int n="1234567890".indexOf(k);return n>=0&&k.length()==1?""+"१२३४५६७८९०".charAt(n):k.equals(".")?"।":Engine.up(k);}return joins?k:Engine.full(k);}return up()&&page==LETTERS&&k.length()==1?k.toUpperCase(Locale.ENGLISH):k;}
   /** What holding a key types, or null. */
-  private String second(String k){if(page!=LETTERS||bar||k.length()!=1)return null;if(deva)return shift==0&&(Engine.di(k)>=0||k.equals("."))?k.equals(".")?"।":Engine.up(k):null;
+  private String second(String k){if(page!=LETTERS||bar||k.length()!=1)return null;if(deva)return !up()&&(Engine.di(k)>=0||k.equals("."))?k.equals(".")?"।":Engine.up(k):null;
     int q="qwertyuiop".indexOf(k);return q>=0&&!cf.on(Sw.NUM)&&cf.on(Sw.HOLD)?""+"1234567890".charAt(q):cf.on(Sw.SYMS)?Engine.sign(k):null;}
   private void text(Canvas c,String s,float x,float y,float size,int col){tx.setTextSize(size);tx.setColor(col);c.drawText(s,x,y-(tx.ascent()+tx.descent())/2,tx);}
 
   @Override protected void onDraw(Canvas c){if(live==null)return;c.save();c.translate(ox,0);float fs=Math.min(25*d,Math.min(pw/10*.6f,rh*.46f));long now=SystemClock.uptimeMillis();
-    for(K k:keys){boolean up=k.k.equals("shift")&&shift>0&&page==LETTERS,en=k.k.equals("enter");int col=en?pal.send:up?pal.ac:fn(k.k)?pal.fn:pal.key(k.f);boolean dn=false;for(T t:ts.values())if(t.k.equals(k.k))dn=true;int ink=en||up?pal.over(col):pal.text;if(dn)col=Palette.mix(col,pal.ink,cf.on(Sw.RIPPLE)?.1f:.22f);
+    for(K k:keys){boolean up=k.k.equals("shift")&&up()&&page==LETTERS,en=k.k.equals("enter");int col=en?pal.send:up?pal.ac:fn(k.k)?pal.fn:pal.key(k.f);boolean dn=false;for(T t:ts.values())if(t.k.equals(k.k))dn=true;int ink=en||up?pal.over(col):pal.text;if(dn)col=Palette.mix(col,pal.ink,cf.on(Sw.RIPPLE)?.1f:.22f);
       fill.setColor(col);c.drawPath(k.p,fill);boolean soft=pal.st==Palette.EDGED;if(soft||pal.st==Palette.LINE&&!up&&!en){line.setColor(pal.edge);line.setStrokeWidth(soft?1.2f*d:(1.2f+1.1f*k.f)*d);line.setPathEffect(null);c.drawPath(k.p,line);}
       wave(c,k,now);face(c,k,ink,col,fs);}
     if(cf.on(Sw.ZONES)&&!bar&&page!=PAD)zones(c);
@@ -88,7 +93,7 @@ final class KeyView extends View {
     for(T t:ts.values())if(t.glide&&cf.on(Sw.TRAIL)){trail(c,now);postInvalidateOnAnimation();}
     c.restore();if(!waves.isEmpty())postInvalidateOnAnimation();}
   private void face(Canvas c,K k,int t,int col,float fs){float is=24*d;switch(k.k){
-      case"shift":if(page==LETTERS){Icon.draw(c,Icon.SHIFT,k.x,k.y,is*.92f,t,shift>0);if(shift==2){fill.setColor(t);c.drawRoundRect(k.x-6*d,k.y+12*d,k.x+6*d,k.y+14*d,d,d,fill);}}else text(c,page==SYMBOLS?"=\\<":"?123",k.x,k.y,14*d,t);break;
+      case"shift":if(page==LETTERS){Icon.draw(c,Icon.SHIFT,k.x,k.y,is*.92f,t,up());if(shift==2&&(was<0||was==2)){fill.setColor(t);c.drawRoundRect(k.x-6*d,k.y+12*d,k.x+6*d,k.y+14*d,d,d,fill);}}else text(c,page==SYMBOLS?"=\\<":"?123",k.x,k.y,14*d,t);break;
       case"back":Icon.draw(c,Icon.BACK,k.x,k.y,is*.92f,t,false);break;case"enter":Icon.draw(c,enter,k.x,k.y,is,t,false);break;case"emoji":Icon.draw(c,Icon.SMILE,k.x,k.y,is*.95f,t,false);break;
       case"edUndo":Icon.draw(c,Icon.UNDO,k.x,k.y,is*.85f,t,false);break;case"edRedo":Icon.draw(c,Icon.REDO,k.x,k.y,is*.85f,t,false);break;case"edAll":Icon.draw(c,Icon.ALL,k.x,k.y,is*.85f,t,false);break;
       case"edCut":Icon.draw(c,Icon.CUT,k.x,k.y,is*.85f,t,false);break;case"edCopy":Icon.draw(c,Icon.COPY,k.x,k.y,is*.85f,t,false);break;case"edPaste":Icon.draw(c,Icon.PASTE,k.x,k.y,is*.85f,t,false);break;
@@ -143,9 +148,9 @@ final class KeyView extends View {
   private K key(String n){for(K k:keys)if(k.k.equals(n))return k;return null;}
   private final Runnable rep=new Runnable(){public void run(){out.repeatBack();h.postDelayed(this,52);}};private Runnable hold;
   private void stop(){h.removeCallbacks(rep);if(hold!=null)h.removeCallbacks(hold);hold=null;}
-  private void end(int id){T t=ts.remove(id);if(t==null)return;stop();if(t.glide)glided();else if(t.arm)out.wipe(true);
+  private void end(int id){T t=ts.remove(id);if(t==null)return;if(!t.k.equals("shift"))stop();if(t.glide)glided();else if(t.arm)out.wipe(true);
     else if(!t.done&&t.k.equals("space")&&flicks()&&t.seen-t.at<FLICK&&Math.abs(t.nx-t.x0)>56*d&&Math.abs(t.ny-t.y0)<Math.abs(t.nx-t.x0)*.6f)out.flick(t.nx<t.x0?-1:1);
-    else if(!t.done)out.key(t.k,Engine.shut(base==null?live:base,t.x-ox,t.y-ly,gap)/(pw/10),(t.y-ly)/rh);invalidate();}
+    else if(!t.done)out.key(t.k,Engine.shut(base==null?live:base,t.x-ox,t.y-ly,gap)/(pw/10),(t.y-ly)/rh);lower();invalidate();}
   /** A quick swipe on the space bar is a flick for this long, in milliseconds. After that it moves the cursor. */
   private static final int FLICK=200;
   private boolean flicks(){return cf.on(Sw.FLICK)&&(page!=PAD||bar);}
@@ -158,10 +163,13 @@ final class KeyView extends View {
     if(cf.on(Sw.SELECT)&&t.done&&!t.sel&&t.words>0&&t.y0-y>rh*.8f){t.sel=true;t.x=x;performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);}
     int n=(int)((x-t.x)/(11*d));if(n!=0){stop();t.x+=n*11*d;t.done=true;t.words++;out.cursor(n,t.sel);}}
   private void later(T t,int ms,Runnable r){hold=()->{if(!t.done){t.done=true;r.run();invalidate();}};h.postDelayed(hold,ms);}
-  void cancel(){stop();ts.clear();waves.clear();invalidate();}
+  void cancel(){stop();ts.clear();if(was>=0){shift=was==2?2:0;was=-1;}waves.clear();invalidate();}
   @Override public boolean onTouchEvent(MotionEvent e){int i=e.getActionIndex(),id=e.getPointerId(i);if(live==null)return true;
     switch(e.getActionMasked()){
-      case MotionEvent.ACTION_DOWN:case MotionEvent.ACTION_POINTER_DOWN:{if(bar&&e.getY(i)<by)break;for(Integer o:new ArrayList<>(ts.keySet()))end(o);final T t=new T();t.x0=t.x=t.nx=e.getX(i);t.y0=t.y=t.ny=e.getY(i);t.at=t.seen=e.getEventTime();t.k=find(t.x,t.y);t.may=page==LETTERS&&!deva&&!bar&&Engine.li(t.k)>=0&&out.swipes();if(t.may){gn=0;trace(t.x,t.y,e.getEventTime());}ts.put(id,t);
+      case MotionEvent.ACTION_DOWN:case MotionEvent.ACTION_POINTER_DOWN:{if(bar&&e.getY(i)<by)break;Integer caps=holder();for(Integer o:new ArrayList<>(ts.keySet()))if(!o.equals(caps))end(o);final T t=new T();t.x0=t.x=t.nx=e.getX(i);t.y0=t.y=t.ny=e.getY(i);t.at=t.seen=e.getEventTime();t.k=find(t.x,t.y);
+        // Caps held so far types capitals from the first letter on. Until then letting it go is still a tap, and a key that leads elsewhere ends it.
+        if(caps!=null&&ts.containsKey(caps)){if(t.k.length()==1&&(deva||Engine.li(t.k)>=0)){if(was<0){was=shift;shift=2;}ts.get(caps).done=true;}else if(t.k.length()>1&&!t.k.equals("space")&&!t.k.equals("back")&&!t.k.equals("enter"))end(caps);}
+        t.may=page==LETTERS&&!deva&&!bar&&Engine.li(t.k)>=0&&out.swipes();if(t.may){gn=0;trace(t.x,t.y,e.getEventTime());}ts.put(id,t);
         if(cf.on(Sw.BUZZ))performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
         if(cf.on(Sw.RIPPLE)){Wave w=new Wave();w.k=key(t.k);w.x=t.x-ox;w.y=t.y;w.at=SystemClock.uptimeMillis();if(w.k!=null)waves.add(w);}
         if(t.k.equals("back")&&(cf.on(Sw.WIPE)||cf.on(Sw.DELWORD)))later(t,380,()->{out.key("back",0,0);h.postDelayed(rep,52);});

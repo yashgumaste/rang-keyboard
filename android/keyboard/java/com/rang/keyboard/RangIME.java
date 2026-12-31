@@ -64,7 +64,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
   @Override public void onStartInputView(EditorInfo e,boolean re){super.onStartInputView(e,re);pkg=e.packageName==null?"":e.packageName;int c=e.inputType&InputType.TYPE_MASK_CLASS,v=e.inputType&InputType.TYPE_MASK_VARIATION;boolean text=c==InputType.TYPE_CLASS_TEXT;
     pass=text&&(v==InputType.TYPE_TEXT_VARIATION_PASSWORD||v==InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD||v==InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)||c==InputType.TYPE_CLASS_NUMBER&&v==InputType.TYPE_NUMBER_VARIATION_PASSWORD;quiet=pass||!text;
     plain=text&&(v==InputType.TYPE_TEXT_VARIATION_URI||v==InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS||v==InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS||v==InputType.TYPE_TEXT_VARIATION_FILTER);asked=pass||(e.imeOptions&EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING)!=0;secret=asked||Conf.incognito(sp);kv.priv=Conf.incognito(sp);begun=false;gone=null;picked=false;
-    emojis.load();kv.emos=emojis.top();kv.phone=c==InputType.TYPE_CLASS_PHONE;kv.page=c==InputType.TYPE_CLASS_NUMBER||c==InputType.TYPE_CLASS_PHONE||c==InputType.TYPE_CLASS_DATETIME?KeyView.PAD:KeyView.LETTERS;kv.shift=0;int a=(e.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)!=0?0:e.imeOptions&EditorInfo.IME_MASK_ACTION;
+    emojis.load();kv.emos=emojis.top();kv.phone=c==InputType.TYPE_CLASS_PHONE;kv.page=c==InputType.TYPE_CLASS_NUMBER||c==InputType.TYPE_CLASS_PHONE||c==InputType.TYPE_CLASS_DATETIME?KeyView.PAD:KeyView.LETTERS;kv.cancel();kv.shift=0;int a=(e.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)!=0?0:e.imeOptions&EditorInfo.IME_MASK_ACTION;
     kv.enter=a==EditorInfo.IME_ACTION_SEARCH?Icon.FIND:a==EditorInfo.IME_ACTION_SEND?Icon.SEND:a==EditorInfo.IME_ACTION_DONE||a==EditorInfo.IME_ACTION_GO?Icon.TICK:a==EditorInfo.IME_ACTION_NEXT?Icon.NEXT:Icon.ENTER;
     kv.deva=cf.on(Sw.DEVA)&&sp.getBoolean("devaOn",false)&&!quiet&&!plain;buttons();gl=null;noCut=null;query=null;last=null;said=null;off=false;forget();cf.app(sp,who());boolean own=pkg.equals(getPackageName());if(!own&&!Conf.incognito(sp))AppTheme.used(sp,pkg);show(KEYS);theme();caps();suggest();shots.set(cf.on(Sw.CLIP)&&cf.on(Sw.SHOTS));
     turn++;tries=0;twice=false;h.removeCallbacks(ask);if(!own&&!floats&&cf.on(Sw.READ)&&Reader.possible()&&!Dev.skip(this,sp,pkg))h.postDelayed(ask,420);else rest();}
@@ -211,6 +211,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
   /* ---- swiping ---- */
   /** The word just swiped, and what else it could have been. */
   private String gl;private List<String> also=Collections.emptyList();
+  @Override public void lowered(){caps();if(query==null)suggest();}
   @Override public boolean swipes(){return cf.on(Sw.SWIPE)&&!quiet&&!plain&&query==null;}
   private boolean swiped(){return gl!=null&&before(gl.length()).equals(gl);}
   @Override public void glide(float[] x,float[] y,int n,float tall){InputConnection ic=getCurrentInputConnection();if(ic==null||!swipes())return;hush();gone=null;List<String> found=lang.glide(x,y,n,tall);if(found.isEmpty())return;
