@@ -5,7 +5,7 @@ An Android keyboard that takes on the colours of the app you are typing in. The 
 - **Incognito**: tap the mask and Rang learns and keeps nothing until you tap it again
 - **Touch zones** sized by how often each letter is used, which then move to where you really press
 - **Next word suggestions** that follow how you write, and **emojis** for the word you just typed
-- **Autocorrect** that one backspace undoes, and that knows common Hinglish and Marathi words
+- **Autocorrect** that weighs each word by the words around it, fixes mix-ups such as "then" and "than", knows common Hinglish and Marathi words, and that one backspace undoes
 - **Swipe typing** across the letters, with other guesses one tap away
 - **Devanagari** for Marathi and Hindi, in the InScript order, with the same frequency-sized keys
 - **Voice typing** through the phone's own speech service, with a live waveform

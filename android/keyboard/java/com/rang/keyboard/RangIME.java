@@ -13,7 +13,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
   /* ---- start and stop ---- */
   final ClipboardManager.OnPrimaryClipChangedListener cl=this::copied;
   @Override public void onCreate(){super.onCreate();d=getResources().getDisplayMetrics().density;sp=Conf.sp(this);cf=new Conf(sp);sp.registerOnSharedPreferenceChangeListener(this);learn=Learn.get(this);lang.learn=learn;words();Updater.plan(this);emojis=new Emojis(this);
-    new Thread(()->{try{lang.load(getAssets().open("words.txt"),getAssets().open("indian.txt"),getAssets().open("next.txt"));follow.load(getAssets().open("follow.txt"),getAssets().open("emoji-words.txt"));emojis.read(getAssets().open("emoji.txt"));h.post(()->{if(open==EMOJI)show(EMOJI);});}catch(java.io.IOException e){}},"words").start();
+    new Thread(()->{try{lang.load(getAssets().open("words.txt"),getAssets().open("indian.txt"),getAssets().open("next.txt"));lang.sense.load(getAssets().open("sense.bin"));follow.load(getAssets().open("follow.txt"),getAssets().open("emoji-words.txt"));emojis.read(getAssets().open("emoji.txt"));h.post(()->{if(open==EMOJI)show(EMOJI);});}catch(java.io.IOException e){}},"words").start();
     clips=new Clips(this,sp);cm=getSystemService(ClipboardManager.class);cm.addPrimaryClipChangedListener(cl);shots=new Shots(this,sp,(u,type)->{if(!pass&&!Conf.incognito(sp))clips.add(getContentResolver(),u,type,"Screenshot",this::pictured);});}
   @Override public void onDestroy(){hush();h.removeCallbacksAndMessages(null);learn.save();if(anim!=null)anim.cancel();shots.set(false);sp.unregisterOnSharedPreferenceChangeListener(this);cm.removePrimaryClipChangedListener(cl);super.onDestroy();}
   @Override public boolean onEvaluateFullscreenMode(){return false;}
@@ -192,8 +192,18 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
   private static final int LOOK=80;
   /** A word has ended with sep: fix it if needed, and learn from it. */
   private void end(InputConnection ic,String sep){String b=before(LOOK),w=tail(b),c=cut(b);if(c!=null&&!midWord()){grow(ic,c,cuts.get(Cuts.key(c)),sep);return;}noCut=null;if(!w.isEmpty())tally(Learn.WORDS,1);if(w.isEmpty()||quiet||w.length()>=40||midWord()){ic.commitText(sep,1);forget();return;}
-    List<Lang.Tap> t=synced(w);String fix=mayFix(b,w)?lang.look(w,t,true).fix:null;String full=b.substring(0,b.length()-w.length());if(fix==null)pair(b,w,1);else if(fix.indexOf(' ')<0)pair(full+fix,fix,1);
+    List<Lang.Tap> t=synced(w);String fix=mayFix(b,w)?lang.look(w,t,true,ahead(b,w)).fix:null,now=fix==null?w:fix;String[] k=back(b,w,now);if(k!=null){both(ic,b,w,now,k,sep);if(fix!=null)touches(t,fix);else done(w,t,1);forget();return;}String full=b.substring(0,b.length()-w.length());if(fix==null)pair(b,w,1);else if(fix.indexOf(' ')<0)pair(full+fix,fix,1);
     if(fix!=null){ic.beginBatchEdit();ic.deleteSurroundingText(w.length(),0);ic.commitText(fix+sep,1);ic.endBatchEdit();last=new String[]{w,fix,sep};tally(Learn.FIXES,1);touches(t,fix);}else{ic.commitText(sep,1);done(w,t,1);}forget();}
+  /** What comes before the word w at the end of b, or null when the sentence shouldn't count. */
+  private Follow.Spot ahead(String b,String w){return cf.on(Sw.SENSE)&&b.endsWith(w)?Follow.spot(b.substring(0,b.length()-w.length()),b.length()<LOOK):null;}
+  /** {the word before w, what it should have been now that w has followed it}, or null when it is fine. */
+  private String[] back(String b,String w,String now){int i=b.length()-w.length()-1;if(!cf.on(Sw.SENSE)||i<1||w.length()<2||b.charAt(i)!=' '||now.indexOf(' ')>=0||now.equals(now.toUpperCase(Locale.ENGLISH))||!mayFix(b,w))return null;
+    String h=b.substring(0,i),one=tail(h);if(one.isEmpty()||one.length()==i&&b.length()>=LOOK||one.length()>1&&one.equals(one.toUpperCase(Locale.ENGLISH))||!mayFix(h,one)||kept.contains((one+" "+w).toLowerCase(Locale.ENGLISH)))return null;
+    String r=lang.back(Follow.spot(h.substring(0,i-one.length()),b.length()<LOOK),one.toLowerCase(Locale.ENGLISH),now.toLowerCase(Locale.ENGLISH));return r==null?null:new String[]{one,Lang.cased(one,r)};}
+  /** Changes the word before w as well as w. */
+  private void both(InputConnection ic,String b,String w,String now,String[] k,String sep){String h=b.substring(0,b.length()-w.length()-1),was=k[0]+" "+w,is=k[1]+" "+now,start=h.substring(0,h.length()-k[0].length());ic.beginBatchEdit();ic.deleteSurroundingText(was.length(),0);ic.commitText(is+sep,1);ic.endBatchEdit();
+    last=new String[]{was,is,sep,"both"};tally(Learn.FIXES,1);pair(h,k[0],-1);if(k[1].indexOf(' ')<0){pair(start+k[1],k[1],1);pair(start+is,now,1);}}
+
   /* ---- shortcuts ---- */
   private Map<String,String> cuts=Collections.emptyMap();/** A shortcut that was just undone, so it stays as typed. */private String noCut;
   /** The shortcut before the cursor as typed, or null. */
@@ -214,7 +224,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
   @Override public void lowered(){caps();if(query==null)suggest();}
   @Override public boolean swipes(){return cf.on(Sw.SWIPE)&&!quiet&&!plain&&query==null;}
   private boolean swiped(){return gl!=null&&before(gl.length()).equals(gl);}
-  @Override public void glide(float[] x,float[] y,int n,float tall){InputConnection ic=getCurrentInputConnection();if(ic==null||!swipes())return;hush();gone=null;List<String> found=lang.glide(x,y,n,tall);if(found.isEmpty())return;
+  @Override public void glide(float[] x,float[] y,int n,float tall){InputConnection ic=getCurrentInputConnection();if(ic==null||!swipes())return;hush();gone=null;List<String> found=lang.glide(x,y,n,tall,ahead(before(LOOK),swiped()?"":word()));if(found.isEmpty())return;
     ic.beginBatchEdit();String b=before(40);if(!tail(b).isEmpty()||cut(b)!=null)end(ic," ");else if(!b.isEmpty()&&!Character.isWhitespace(b.charAt(b.length()-1))&&"([{<\"'“‘/@#_-=&₹$".indexOf(b.charAt(b.length()-1))<0)ic.commitText(" ",1);
     caps();also=new ArrayList<>();for(String s:found)also.add(kv.shift==2?s.toUpperCase(Locale.ENGLISH):kv.shift==1||s.startsWith("i'")?Character.toUpperCase(s.charAt(0))+s.substring(1):s);
     gl=also.get(0);ic.commitText(gl,1);ic.endBatchEdit();typed(gl.length()+1);begun=true;last=null;spaced=false;forget();if(mayLearn()&&cf.on(Sw.HEAT)){for(char c:gl.toLowerCase(Locale.ENGLISH).toCharArray())learn.count(c-'a');h.removeCallbacks(keep);h.postDelayed(keep,4000);}
@@ -257,7 +267,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
     String typed=cut(b);if(typed!=null){String c=cuts.get(Cuts.key(typed));word(typed,false,()->{noCut=Cuts.key(typed);suggest();});word(c.replace('\n',' '),true,()->{InputConnection ic=getCurrentInputConnection();if(ic!=null&&typed.equals(cut(before(40))))grow(ic,typed,c," ");});return;}
     if(w.isEmpty()){if(!b.isEmpty()&&ahead(b))return;if(off&&cf.on(Sw.WARN)&&cf.on(Sw.READ)&&Reader.me==null&&!pass&&!sp.getBoolean("hushed",false))notice(Reader.enabled(this)?"Colour reading has stopped":"Colour reading is off","Turn on",()->go(Reader.enabled(this)?new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS):new Intent(this,MainActivity.class).putExtra("page","read")),()->{sp.edit().putBoolean("hushed",true).apply();suggest();});else if((pass||pkg.equals(getPackageName())||!news())&&b.isEmpty())ahead(b);return;}
     if(swiped()){for(String s:also.subList(0,Math.min(3,also.size()))){word(s,s.equals(gl),()->swap(s));blockable(s);}faces(b,gl,1);return;}
-    if(!cf.on(Sw.SUGGEST)){faces(b,w,1);return;}Lang.Found f=lang.look(w,synced(w),mayFix(b,w));
+    if(!cf.on(Sw.SUGGEST)){faces(b,w,1);return;}Lang.Found f=lang.look(w,synced(w),mayFix(b,w),ahead(b,w));String now=f.fix!=null?f.fix:w;String[] k=back(b,w,now);if(k!=null){f.show.remove(now);f.show.add(0,w);if(f.show.size()>1&&f.show.get(1).equals(w))f.show.remove(1);word(w,false,()->choose(w));word(k[1]+" "+now,true,()->{InputConnection ic=getCurrentInputConnection();if(ic!=null){end(ic," ");spaced=true;}});if(f.show.size()>1){String s=f.show.get(1);word(s,false,()->choose(s));}faces(b,now,1);return;}
     for(String s:f.show){word(s,s.equals(f.fix),()->choose(s));if(!s.equals(w))blockable(s);}faces(b,f.fix!=null?f.fix:w,1);}
   /** Words and emojis are only guessed in ordinary text. */
   private boolean guesses(){EditorInfo e=getCurrentInputEditorInfo();return!quiet&&!plain&&e!=null&&(e.inputType&InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)==0;}
@@ -318,7 +328,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
       if(was!=null&&was.c!=c&&mayLearn()&&cf.on(Sw.TOUCH)){float[] m=lang.mid[c-'a'];if(m!=null&&Math.hypot(was.x-m[0],was.y-m[1])<1.3){learn.slip(was.c-'a',c-'a');touch(was,c-'a');}}taps.add(now);}
     if(mayLearn()&&cf.on(Sw.HEAT))learn.count(c-'a');ic.commitText(s,1);}
   /** One backspace right after an autocorrection brings back what was typed, and the word is left alone from then on. */
-  private boolean undo(InputConnection ic){String[] l=last;last=null;if(l==null)return false;String now=l[1]+l[2],b=before(LOOK);if(!b.endsWith(now))return false;if(l.length==3&&l[1].indexOf(' ')<0)pair(b.substring(0,b.length()-l[2].length()),l[1],-1);ic.beginBatchEdit();ic.deleteSurroundingText(now.length(),0);ic.commitText(l[0]+l[2],1);ic.endBatchEdit();if(l.length>3){noCut=Cuts.key(l[0]);return true;}kept.add(l[0].toLowerCase(Locale.ENGLISH));tally(Learn.FIXES,-1);done(l[0],null,Learn.KNOWN);return true;}
+  private boolean undo(InputConnection ic){String[] l=last;last=null;if(l==null)return false;String now=l[1]+l[2],b=before(LOOK);if(!b.endsWith(now))return false;if(l.length==3&&l[1].indexOf(' ')<0)pair(b.substring(0,b.length()-l[2].length()),l[1],-1);ic.beginBatchEdit();ic.deleteSurroundingText(now.length(),0);ic.commitText(l[0]+l[2],1);ic.endBatchEdit();if(l.length>3&&l[3].equals("both")){kept.add(l[0].toLowerCase(Locale.ENGLISH));tally(Learn.FIXES,-1);return true;}if(l.length>3){noCut=Cuts.key(l[0]);return true;}kept.add(l[0].toLowerCase(Locale.ENGLISH));tally(Learn.FIXES,-1);done(l[0],null,Learn.KNOWN);return true;}
   private void rub(InputConnection ic){tally(Learn.BACKS,1);if(!quiet&&!taps.isEmpty()){if(synced(word())!=null){int i=taps.size()-1;cut.put(i,taps.remove(i));}else forget();}sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);}
   @Override public void repeatBack(){if(query!=null){if(!query.isEmpty())query=query.substring(0,query.offsetByCodePoints(query.length(),-1));search();return;}InputConnection ic=getCurrentInputConnection();if(ic!=null)rub(ic);}
   @Override public void digit(String s){hush();if(query==null&&swiped()&&getCurrentInputConnection()!=null)getCurrentInputConnection().commitText(" ",1);gl=null;forget();put(s);joins();}

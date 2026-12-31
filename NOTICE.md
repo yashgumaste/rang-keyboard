@@ -16,6 +16,16 @@ wordfreq includes data from [Google Books Ngrams](http://books.google.com/ngrams
 
 `android/keyboard/assets/follow.txt` was made by `prototype-src/pairs.py`. It counts which words follow each other in English sentences from [Tatoeba](https://tatoeba.org), under the [Creative Commons Attribution 2.0 licence](https://creativecommons.org/licenses/by/2.0/), taken from the English and Spanish pairs selected by [ManyThings.org](https://www.manythings.org/anki/). Changes made: only word sequences and their order are kept, some words were left out, and chat phrases in English, Hinglish and Marathi were added by hand.
 
+# Words in a sentence
+
+`android/keyboard/assets/sense.bin` was made by `prototype-src/sense.c` and `prototype-src/sense.py`. It says how likely a word is after the word or two before it. It is made from:
+
+- the English Fiction 2-grams of [Google Books Ngrams](https://books.google.com/ngrams), version 20200217, under the [Creative Commons Attribution 3.0 licence](https://creativecommons.org/licenses/by/3.0/)
+- the same [Tatoeba](https://tatoeba.org) sentences as the next words, and the phrases written by hand
+- the words and frequencies in `words.txt`, from [wordfreq](https://github.com/rspeer/wordfreq). The file stays under the [Creative Commons Attribution-ShareAlike 4.0 licence](https://creativecommons.org/licenses/by-sa/4.0/)
+
+Changes made: only pairs of words in Rang's list from books since 1970 were counted, rare pairs were left out, short forms such as "it's" were put back together, and the counts were turned into rounded chances.
+
 # Icons
 
 `back.xml`, `clip.xml`, `close.xml`, `delete.xml`, `mic.xml`, `pin.xml`, `resize.xml` and `search.xml` in `android/keyboard/res/drawable` are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They were converted to Android vector drawables.
