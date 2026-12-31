@@ -1,6 +1,19 @@
 {
  "releases": [
   {
+   "version": "4.1",
+   "date": "2026-12-31",
+   "items": [
+    {
+     "icon": "keyboard_capslock",
+     "title": "Hold caps for capitals",
+     "sub": "Let go and it stops",
+     "text": "Keep one finger on the caps key and type with another. Everything comes out in capitals, swiped words too, until you let go. You can turn it off under Typing.",
+     "where": "typing"
+    }
+   ]
+  },
+  {
    "version": "4.0",
    "date": "2026-12-30",
    "items": [
