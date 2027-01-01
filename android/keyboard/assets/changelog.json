@@ -8,7 +8,7 @@
      "icon": "checklist",
      "title": "Writing checks",
      "sub": "Grammar, spelling and mix-ups",
-     "text": "When you pause, Rang looks at the whole message. The check button above the keys has a small number that counts the suggestions. Tap it to see each one with a short reason, and tap the fix to put it in, or fix them all at once. You can also tap the button to check yourself.",
+     "text": "When you pause, Rang looks at the whole message. It knows the common kinds of mistakes, from missing small words to mixed-up tenses. The check button above the keys has a small number that counts the suggestions. Tap it to see each one with a short reason, and tap the fix to put it in, or fix them all at once. You can also tap the button to check yourself.",
      "where": "proof"
     },
     {

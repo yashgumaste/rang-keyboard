@@ -2,6 +2,7 @@
 //! rule, kind, start, end, message and replacements, split by tabs. The replacements are split by \u{1},
 //! an empty one means taking the words out, and \u{2} means there is nothing to put instead.
 //! Words that are not in the dictionary come as the rule "Odd".
+//! Every known word also comes as the rule "Tag": its part of speech here as the kind, and what it can be as the message.
 //! Start and end count as Java does, in UTF-16.
 use harper_core::linting::{LintGroup, Suggestion};
 use harper_core::parsers::PlainEnglish;
@@ -63,6 +64,26 @@ impl Checker {
             if !self.dict.contains_word(&w) {
                 out.push(Found { rule: "Odd".into(), kind: "Spelling".into(), start: t.span.start, end: t.span.end, message: String::new(), fixes: vec![] });
             }
+        }
+        // What each word can be, for Rang's own rules in Gram.java
+        for t in doc.get_tokens() {
+            let harper_core::TokenKind::Word(Some(m)) = &t.kind else { continue };
+            let can = [
+                ('n', m.is_singular_noun()),
+                ('p', m.is_plural_noun()),
+                ('m', m.is_mass_noun()),
+                ('o', m.is_proper_noun()),
+                ('j', m.is_adjective()),
+                ('r', m.is_adverb()),
+                ('b', m.is_verb_lemma()),
+                ('s', m.is_verb_third_person_singular_present_form()),
+                ('g', m.is_verb_progressive_form()),
+                ('d', m.is_verb_simple_past_form() || m.is_verb_preterite_and_participle_form()),
+                ('e', m.is_verb_past_participle_form() || m.is_verb_preterite_and_participle_form()),
+            ];
+            let can: String = can.iter().filter(|c| c.1).map(|c| c.0).collect();
+            let tag = m.pos_tag.map(|p| format!("{p:?}")).unwrap_or_default();
+            out.push(Found { rule: "Tag".into(), kind: tag, start: t.span.start, end: t.span.end, message: can, fixes: vec![] });
         }
         out.sort_by_key(|f| (f.start, f.end));
         out
