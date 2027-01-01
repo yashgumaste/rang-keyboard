@@ -67,7 +67,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
     emojis.load();kv.emos=emojis.top();kv.phone=c==InputType.TYPE_CLASS_PHONE;kv.page=c==InputType.TYPE_CLASS_NUMBER||c==InputType.TYPE_CLASS_PHONE||c==InputType.TYPE_CLASS_DATETIME?KeyView.PAD:KeyView.LETTERS;kv.cancel();kv.shift=0;int a=(e.imeOptions&EditorInfo.IME_FLAG_NO_ENTER_ACTION)!=0?0:e.imeOptions&EditorInfo.IME_MASK_ACTION;
     kv.enter=a==EditorInfo.IME_ACTION_SEARCH?Icon.FIND:a==EditorInfo.IME_ACTION_SEND?Icon.SEND:a==EditorInfo.IME_ACTION_DONE||a==EditorInfo.IME_ACTION_GO?Icon.TICK:a==EditorInfo.IME_ACTION_NEXT?Icon.NEXT:Icon.ENTER;
     kv.deva=cf.on(Sw.DEVA)&&sp.getBoolean("devaOn",false)&&!quiet&&!plain;buttons();gl=null;noCut=null;query=null;last=null;said=null;off=false;forget();cf.app(sp,who());boolean own=pkg.equals(getPackageName());if(!own&&!Conf.incognito(sp))AppTheme.used(sp,pkg);show(KEYS);theme();caps();suggest();shots.set(cf.on(Sw.CLIP)&&cf.on(Sw.SHOTS));
-    turn++;tries=0;twice=false;h.removeCallbacks(ask);if(!own&&!floats&&cf.on(Sw.READ)&&Reader.possible()&&!Dev.skip(this,sp,pkg))h.postDelayed(ask,420);else rest();}
+    turn++;tries=0;twice=false;h.removeCallbacks(ask);if(!re)seen=null;rest();if(!own&&!floats&&cf.on(Sw.READ)&&Reader.possible()&&!Dev.skip(this,sp,pkg)&&!(pkg.equals(seen)&&Dev.on(this,sp)))h.postDelayed(ask,420);}
   @Override public void onFinishInputView(boolean f){super.onFinishInputView(f);hush();turn++;h.removeCallbacks(ask);rest(true);query=null;gone=null;learn.save();if(kv!=null)kv.cancel();}
   @Override public void onUpdateSelection(int a,int b,int c,int e,int f,int g){super.onUpdateSelection(a,b,c,e,f,g);picked=c!=e;if(kv!=null&&isInputViewShown()&&query==null){caps();joins();suggest();kv.relive();}}
 
@@ -76,23 +76,26 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
   private int turn,tries,top;private boolean twice;/** Colour reading is not running. */private boolean off;
   private int top(){int[] p=new int[2];root.getLocationOnScreen(p);return p[1];}
   final Runnable ask=this::read;
-  private void read(){if(root==null||!isInputViewShown())return;Reader r=Reader.me;if(r==null&&Dev.on(this,sp)){h.removeCallbacks(late);h.postDelayed(late,4000);Reader.wake(this,()->{h.removeCallbacks(late);if(isInputViewShown())read();else rest(true);});return;}if(r==null){off=true;note(Reader.OFF);suggest();return;}
+  private void read(){if(root==null||!isInputViewShown())return;Reader r=Reader.me;if(r==null&&Dev.on(this,sp)){h.removeCallbacks(late);h.postDelayed(late,2500);Reader.wake(this,()->{h.removeCallbacks(late);if(isInputViewShown())read();else rest(true);});return;}if(r==null){off=true;note(Reader.OFF);suggest();return;}
     if(sp.getBoolean("hushed",false))sp.edit().remove("hushed").apply();final int mine=turn;top=top();busy++;
     r.sample(top,new Reader.Got(){
-      @Override public void colours(int[] c){got(c);busy--;rest();}
-      @Override public void failed(int code){fell(code);busy--;rest();}
-      private void got(int[] c){if(mine!=turn||!isInputViewShown())return;if(Math.abs(top()-top)>dp(3)&&again())return;note(1);blocks(false);AppTheme t=AppTheme.keep(RangIME.this,sp,pkg,c);if(!sp.contains(AppTheme.key(RangIME.this,"set",pkg)))paint(t,true);
-        // Some apps move their text box up a moment late, so look once more for the send button.
-        if(c[2]==0&&!twice){twice=true;h.postDelayed(ask,1100);}}
+      @Override public void taken(){busy--;rest();}
+      @Override public void colours(int[] c){got(c);}
+      @Override public void failed(int code){fell(code);}
+      private void got(int[] c){if(mine!=turn||!isInputViewShown())return;if(Math.abs(top()-top)>dp(3)&&again())return;note(1);blocks(false);AppTheme before=AppTheme.saw(RangIME.this,sp,pkg),t=AppTheme.keep(RangIME.this,sp,pkg,c);if(!sp.contains(AppTheme.key(RangIME.this,"set",pkg)))paint(t,true);
+        seen=pkg;
+        // Some apps move their text box up a moment late, so look once more for the send button. If Rang has to switch reading on for that, only when there may be one.
+        if(c[2]==0&&!twice&&(before==null||before.send!=0||!Dev.on(RangIME.this,sp))){twice=true;h.postDelayed(ask,1100);}}
       private void fell(int code){if(mine!=turn||!isInputViewShown()||code!=Reader.SECURE&&again())return;note(code==1?0:code);if(code==Reader.SECURE)blocks(true);AppTheme t=AppTheme.of(RangIME.this,sp,pkg);paint(t,true);
       }
       /** An app that has never let a picture through won't start now. Dev.skip then stops switching reading on for it. */
       private void blocks(boolean b){if(Conf.incognito(sp))return;if(b?AppTheme.saw(RangIME.this,sp,pkg)==null&&!Dev.blocks(sp,pkg):Dev.blocks(sp,pkg)){if(b)sp.edit().putBoolean("blocks:"+pkg,true).apply();else sp.edit().remove("blocks:"+pkg).apply();}}});}
   /** Pictures being taken now. */private int busy;
+  /** The app read since the keyboard opened. Some apps restart the keyboard at every letter, which is no reason to read again. */private String seen;
   /** The service didn't start in time. */private final Runnable late=()->{note(Reader.FAILED);rest(true);};
   private void rest(){rest(false);}
   /** Switches colour reading off again once nothing needs it, if Rang switches it by itself. now: even if a picture is still being taken. */
-  private void rest(boolean now){if(Dev.on(this,sp)&&(now||busy==0&&!h.hasCallbacks(ask))){h.removeCallbacks(late);Reader.sleep(this);}}
+  private void rest(boolean now){if(Dev.on(this,sp)&&(now||busy==0)){h.removeCallbacks(late);Reader.sleep(this);}}
   private boolean again(){if(++tries>=3)return false;h.removeCallbacks(ask);h.postDelayed(ask,500L*tries+300);return true;}
   /** For the settings screen: 1 the last reading worked, anything else is why it did not. */
   private void note(int code){if(sp.getInt("lastRead",1)!=code)sp.edit().putInt("lastRead",code).apply();}

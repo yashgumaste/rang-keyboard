@@ -10,6 +10,12 @@ final class Money {
   private static final Set<String> MIXED=new HashSet<>(Arrays.asList("com.whatsapp","com.whatsapp.w4b","in.amazon.mShop.android.shopping","com.flipkart.android"));
   static boolean named(String pkg,String label){return KNOWN.contains(pkg)||PKG.matcher(pkg.toLowerCase(Locale.ENGLISH)).find()||NAME.matcher(label.toLowerCase(Locale.ENGLISH)).find();}
 
+  private static final Pattern SEARCH=Pattern.compile("quicksearchbox|globalsearch|galaxyfinder");
+  static boolean search(String pkg){return SEARCH.matcher(pkg).find();}
+  private static final Map<String,Boolean> HOMES=new HashMap<>();
+  /** Home screens and phone search, where people type an app's name and open it a moment later. A bank app looks for accessibility before its window shows, so before Rang hears that the keyboard closed. */
+  static boolean opens(Context c,String pkg){return HOMES.computeIfAbsent(pkg,p->search(p)||!c.getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(p),0).isEmpty());}
+
   private static final Map<String,Boolean> SEEN=new HashMap<>();
   /** Also true for every app that opens UPI payment links. */
   static boolean is(Context c,String pkg){return SEEN.computeIfAbsent(pkg,p->{if(MIXED.contains(p))return false;PackageManager m=c.getPackageManager();String n="";try{n=m.getApplicationLabel(m.getApplicationInfo(p,0)).toString();}catch(PackageManager.NameNotFoundException e){}
