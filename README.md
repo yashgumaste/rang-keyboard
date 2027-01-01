@@ -7,6 +7,7 @@ An Android keyboard that takes on the colours of the app you are typing in. The 
 - **Next word suggestions** that follow how you write, and **emojis** for the word you just typed
 - **Autocorrect** that weighs each word by the words around it, fixes mix-ups such as "then" and "than", knows common Hinglish and Marathi words, and that one backspace undoes
 - **Writing checks** for grammar, spelling and clearer sentences, with a check button and a count above the keys, a list of fixes to tap, and underlines in the text if you choose Rang as the spell checker. It all runs on the phone.
+- **Rewrite buttons** that make your message concise, funny, professional or friendly. You see the new message before it replaces yours. They are online and optional, and need your own free key from [Groq](https://console.groq.com/keys).
 - **Swipe typing** across the letters, with other guesses one tap away
 - **Devanagari** for Marathi and Hindi, in the InScript order, with the same frequency-sized keys
 - **Voice typing** through the phone's own speech service, with a live waveform
@@ -53,7 +54,11 @@ Version 1 did this in a second app, Rang Colour Reader. Version 2 doesn't need i
 
 ## Privacy
 
-Rang uses the internet for one thing: getting its own updates from this repository. Once a day it asks GitHub for the latest release, and it downloads the new version when you tap Download. Android asks you before anything is installed. Rang sends nothing you type and nothing about you, although GitHub sees your IP address, as any website does. All of it is in [`Updater.java`](android/keyboard/java/com/rang/keyboard/Updater.java), and the daily check has a switch under Settings, Updates. Versions before 3.0 had no internet permission.
+Rang uses the internet for two things: getting its own updates from this repository, and the rewrite buttons, if you set them up.
+
+**Updates.** Once a day it asks GitHub for the latest release, and it downloads the new version when you tap Download. Android asks you before anything is installed. This sends nothing you type and nothing about you, although GitHub sees your IP address, as any website does. All of it is in [`Updater.java`](android/keyboard/java/com/rang/keyboard/Updater.java), and the daily check has a switch under Settings, Updates. Versions before 3.0 had no internet permission.
+
+**Rewrite buttons.** When you tap Concise, Funny, Professional or Friendly, Rang sends the message in the text box to [Groq](https://groq.com), an online service that runs AI models, and shows what comes back. That tap is the only time anything you type leaves the phone through Rang. There is no account or server of Rang's own: you add your own key from Groq, which is kept locked with the phone's key store, never goes into a backup, and is not saved in Rang's clipboard when you copy it. Without a key nothing is sent. Rang adds nothing about you or the app you are in, although Groq sees your IP address. Groq says it [doesn't train on what you send and doesn't keep it by default](https://console.groq.com/docs/your-data). All of it is in [`Writer.java`](android/keyboard/java/com/rang/keyboard/Writer.java). Everything else, including autocorrect, suggestions and the writing checks, works on the phone.
 
 Voice typing works through your phone: Rang asks for the microphone the first time you tap it, and your phone's speech service, usually Google's, turns the speech into text and may use the internet to do it. A setting asks it to work offline. What it learns, including which words you write after each other, is stored on the phone, never in password boxes, in private tabs that ask keyboards not to learn or while Rang is incognito, and you can delete it in settings. Incognito also keeps what you copy out of Rang's clipboard, and doesn't note which apps you type in or their colours. It has no effect on the app you type in or on your phone's own clipboard. Access to photos is only asked for if you switch on new screenshots in the clipboard.
 
@@ -71,7 +76,7 @@ The APK is written to `android/out/keyboard.apk`. If `android/rang.jks` does not
 
 The official signing key is not in this repository. Android won't install a build signed with a different key over an official one, so uninstall the official one first.
 
-`android/test/run.sh` checks autocorrect, next words, swiping, sums, the split keyboard, writing checks and colour reading on a desktop, without a phone.
+`android/test/run.sh` checks autocorrect, next words, swiping, sums, the split keyboard, writing checks, rewrites and colour reading on a desktop, without a phone.
 
 ## Release
 

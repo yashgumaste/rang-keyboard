@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.rang.keyboard" android:versionCode="17" android:versionName="4.3">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.rang.keyboard" android:versionCode="18" android:versionName="4.4">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <!-- Only asked for when you switch on "Keep new screenshots" -->
   <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
@@ -6,7 +6,7 @@
   <!-- Only asked for when you tap the voice typing button -->
   <uses-permission android:name="android.permission.RECORD_AUDIO"/>
   <uses-feature android:name="android.hardware.microphone" android:required="false"/>
-  <!-- Only for updates from GitHub, see Updater.java -->
+  <!-- Only for updates from GitHub, see Updater.java, and for the rewrite buttons when you tap one, see Writer.java -->
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>

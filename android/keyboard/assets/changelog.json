@@ -1,6 +1,26 @@
 {
  "releases": [
   {
+   "version": "4.4",
+   "date": "2027-01-01",
+   "items": [
+    {
+     "icon": "auto_awesome",
+     "title": "Rewrite buttons",
+     "sub": "Concise, funny, professional or friendly",
+     "text": "Write your message, tap the check button above the keys and choose how it should sound. You see the new message first. Tap Use this to put it in the box, and Undo to go back to yours. It works in English and in Hindi written in English letters.",
+     "where": "rewrite"
+    },
+    {
+     "icon": "key",
+     "title": "Online, with your own key",
+     "sub": "The only part of Rang that sends what you write",
+     "text": "Groq, an online service, writes the new message. You need your own free key from them, and Rang does nothing online with your messages until you add one. Rang then sends only the message in the text box, and only when you tap one of the buttons. Autocorrect, suggestions and the writing checks stay on your phone.",
+     "where": "rewrite"
+    }
+   ]
+  },
+  {
    "version": "4.3",
    "date": "2027-01-01",
    "items": [

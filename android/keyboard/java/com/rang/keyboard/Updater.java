@@ -4,7 +4,7 @@ import com.rang.keyboard.Conf.Sw;
 import org.json.*;
 import java.io.*;import java.net.*;import java.util.*;
 /** Finds, downloads and installs new versions of Rang from its GitHub releases.
- *  This is the only class that uses the internet. It sends nothing about you or what you type: it only fetches three files from GitHub. */
+ *  It sends nothing about you or what you type: it only fetches three files from GitHub. Besides this, only Writer uses the internet. */
 final class Updater {
   static final String REPO="yashgumaste/rang-keyboard",PAGE="https://github.com/"+REPO+"/releases";
   static final int NONE=0,LOADING=1,READY=2,FAILED=3,INSTALLING=4;private static final int JOB=71;

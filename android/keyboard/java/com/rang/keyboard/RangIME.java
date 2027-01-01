@@ -68,7 +68,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
     kv.enter=a==EditorInfo.IME_ACTION_SEARCH?Icon.FIND:a==EditorInfo.IME_ACTION_SEND?Icon.SEND:a==EditorInfo.IME_ACTION_DONE||a==EditorInfo.IME_ACTION_GO?Icon.TICK:a==EditorInfo.IME_ACTION_NEXT?Icon.NEXT:Icon.ENTER;
     kv.deva=cf.on(Sw.DEVA)&&sp.getBoolean("devaOn",false)&&!quiet&&!plain;buttons();gl=null;noCut=null;query=null;last=null;said=null;off=false;forget();cf.app(sp,who());boolean own=pkg.equals(getPackageName());if(!own&&!Conf.incognito(sp))AppTheme.used(sp,pkg);unproof();show(KEYS);theme();caps();suggest();shots.set(cf.on(Sw.CLIP)&&cf.on(Sw.SHOTS));
     turn++;tries=0;twice=false;h.removeCallbacks(ask);if(!re)seen=null;rest();if(!own&&!floats&&cf.on(Sw.READ)&&Reader.possible()&&!Dev.skip(this,sp,pkg)&&!(pkg.equals(seen)&&Dev.on(this,sp)))h.postDelayed(ask,420);}
-  @Override public void onFinishInputView(boolean f){super.onFinishInputView(f);hush();unproof();turn++;h.removeCallbacks(ask);rest(true);query=null;gone=null;learn.save();if(kv!=null)kv.cancel();}
+  @Override public void onFinishInputView(boolean f){super.onFinishInputView(f);hush();drop();unproof();turn++;h.removeCallbacks(ask);rest(true);query=null;gone=null;learn.save();if(kv!=null)kv.cancel();}
   @Override public void onUpdateSelection(int a,int b,int c,int e,int f,int g){super.onUpdateSelection(a,b,c,e,f,g);picked=c!=e;if(kv!=null&&isInputViewShown()&&query==null){caps();joins();suggest();kv.relive();}}
 
   /* ---- colours ---- */
@@ -116,7 +116,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
     if(k.equals("float")&&floats&&stage!=null&&!Sw.FLOAT.on(s)){floats=false;settle();}about="";cf=conf();cf.app(s,who());words();if(kv!=null){if(!cf.on(Sw.DEVA))kv.deva=false;kv.cf=cf;buttons();kv.requestLayout();kv.build();sv.invalidate();theme();incognito();}shots.set(cf.on(Sw.CLIP)&&cf.on(Sw.SHOTS));}
 
   /* ---- panels ---- */
-  private void show(int n){if(n!=KEYS)hush();open=n;boolean over=n==CLIPS||n==EMOJI||n==PROOF;panel.setVisibility(n==CLIPS||n==PROOF?View.VISIBLE:View.GONE);emo.setVisibility(n==EMOJI?View.VISIBLE:View.GONE);emo.removeAllViews();if(n!=EMOJI)tones=null;sv.setVisibility(n==SIZE?View.VISIBLE:View.GONE);hitRow.setVisibility(query!=null&&n==KEYS?View.VISIBLE:View.GONE);
+  private void show(int n){if(n!=KEYS)hush();if(n!=PROOF)drop();open=n;boolean over=n==CLIPS||n==EMOJI||n==PROOF;panel.setVisibility(n==CLIPS||n==PROOF?View.VISIBLE:View.GONE);emo.setVisibility(n==EMOJI?View.VISIBLE:View.GONE);emo.removeAllViews();if(n!=EMOJI)tones=null;sv.setVisibility(n==SIZE?View.VISIBLE:View.GONE);hitRow.setVisibility(query!=null&&n==KEYS?View.VISIBLE:View.GONE);
     kv.cancel();kv.bar=over;kv.build();panel.removeAllViews();if(n==CLIPS)panel.addView(clipPanel());if(n==PROOF)panel.addView(proofPanel());if(n==EMOJI)emojiPanel();panel.scrollTo(0,0);tint();}
   private TextView tv(String s,float size,int col){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(col);t.setTypeface(Typeface.create("sans-serif-medium",0));return t;}
   static GradientDrawable round(int col,float r){GradientDrawable g=new GradientDrawable();g.setColor(col);g.setCornerRadius(r);return g;}
@@ -152,7 +152,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
   private Icon bProof;/** What the last check found, and the text it was about. */private List<Proof.Issue> issues=new ArrayList<>();private String about="";/** Changes with every check, so a late answer is dropped. */private int asks;
   private final Runnable proof=this::proof;
   /** Checks once the typing pauses. */
-  private void soon(){h.removeCallbacks(proof);if(cf.on(Sw.PROOF)&&guesses()&&!kv.deva&&open!=EMOJI)h.postDelayed(proof,open==PROOF?60:700);else if(!issues.isEmpty())unproof();else if(bProof!=null)badge();}
+  private void soon(){h.removeCallbacks(proof);stale();if(cf.on(Sw.PROOF)&&guesses()&&!kv.deva&&open!=EMOJI)h.postDelayed(proof,open==PROOF?60:700);else if(!issues.isEmpty())unproof();else if(bProof!=null)badge();}
   private void unproof(){asks++;h.removeCallbacks(proof);issues=new ArrayList<>();about="";looking=false;if(bProof!=null)tell();}
   /** All the text in the box, or null when the app doesn't say. */
   private ExtractedText whole(){InputConnection ic=getCurrentInputConnection();if(ic==null)return null;ExtractedTextRequest r=new ExtractedTextRequest();r.hintMaxChars=Proofs.MOST;r.hintMaxLines=200;ExtractedText t=ic.getExtractedText(r,0);return t==null||t.text==null||t.text.length()>Proofs.MOST?null:t;}
@@ -163,12 +163,12 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
   /** The text that issues are about. */private String checked="";
   private void tell(){badge();if(open==PROOF){int y=panel.getScrollY();panel.removeAllViews();panel.addView(proofPanel());panel.post(()->panel.scrollTo(0,y));}}
   /** The button is there in every ordinary text box. Its small number counts the suggestions. */
-  private void badge(){int n=issues.size();boolean on=voice==null&&cf.on(Sw.PROOF)&&!kv.deva&&guesses();bProof.setVisibility(on?View.VISIBLE:View.GONE);if(!on)return;boolean up=open==PROOF;button(bProof,up);bProof.count(n,up?pal.on:pal.ac,up?pal.ac:pal.on);bProof.setContentDescription(n==0?"Check my writing":n==1?"1 writing suggestion":n+" writing suggestions");}
+  private void badge(){int n=issues.size();boolean on=voice==null&&(cf.on(Sw.PROOF)||cf.on(Sw.REWRITE)&&Writer.has(this))&&!kv.deva&&guesses();bProof.setVisibility(on?View.VISIBLE:View.GONE);if(!on)return;boolean up=open==PROOF;button(bProof,up);bProof.count(n,up?pal.on:pal.ac,up?pal.ac:pal.on);bProof.setContentDescription(n==0?"Check my writing":n==1?"1 writing suggestion":n+" writing suggestions");}
   /** Checks right now, when you ask for it. */
-  private void check(){query=null;looking=issues.isEmpty();about="";show(PROOF);h.removeCallbacks(proof);proof();}
+  private void check(){query=null;boolean on=cf.on(Sw.PROOF);looking=on&&issues.isEmpty();about="";show(PROOF);h.removeCallbacks(proof);if(on)proof();}
   /** The panel waits for an answer. */private boolean looking;/** The app doesn't let Rang see the text. */private boolean blind;
-  private View proofPanel(){LinearLayout l=col(),hd=new LinearLayout(this);hd.setGravity(Gravity.CENTER_VERTICAL);hd.setMinimumHeight(dp(42));int n=issues.size();hd.addView(tv(looking?"Checking…":n==0?blind?"Can't check here":"Nothing to fix":n==1?"1 suggestion":n+" suggestions",15,pal.ink),new LinearLayout.LayoutParams(0,-2,1));int sure=0;for(Proof.Issue i:issues)if(!i.fixes.isEmpty())sure++;
-    if(sure>1){TextView x=tv("Fix all",14,pal.ink);x.setPadding(dp(10),dp(10),dp(8),dp(10));x.setOnClickListener(v->fixAll());hd.addView(x);}l.addView(hd);if(n==0&&!looking){l.addView(tv(blind?"This app doesn't let the keyboard read the text, or the text is too long.":"Rang checks your English on this phone. Nothing is sent anywhere.",15,pal.soft));TextView x=tv("Check again",15,pal.on);x.setBackground(round(pal.ac,dp(14)));x.setPadding(dp(16),dp(9),dp(16),dp(9));x.setOnClickListener(v->check());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.topMargin=dp(12);l.addView(x,lp);}
+  private View proofPanel(){LinearLayout l=col(),hd=new LinearLayout(this);if(cf.on(Sw.REWRITE))tones(l);if(!cf.on(Sw.PROOF))return l;hd.setGravity(Gravity.CENTER_VERTICAL);hd.setMinimumHeight(dp(42));int n=issues.size();hd.addView(tv(looking?"Checking…":n==0?blind?"Can't check here":"Nothing to fix":n==1?"1 suggestion":n+" suggestions",15,pal.ink),new LinearLayout.LayoutParams(0,-2,1));int sure=0;for(Proof.Issue i:issues)if(!i.fixes.isEmpty())sure++;
+    if(sure>1){TextView x=tv("Fix all",14,pal.ink);x.setPadding(dp(10),dp(10),dp(8),dp(10));x.setOnClickListener(v->fixAll());hd.addView(x);}l.addView(hd);if(n==0&&!looking&&tone==null){l.addView(tv(blind?"This app doesn't let the keyboard read the text, or the text is too long.":"Rang checks your English on this phone. Nothing is sent anywhere"+(cf.on(Sw.REWRITE)?", unless you tap a button above.":"."),15,pal.soft));TextView x=tv("Check again",15,pal.on);x.setBackground(round(pal.ac,dp(14)));x.setPadding(dp(16),dp(9),dp(16),dp(9));x.setOnClickListener(v->check());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.topMargin=dp(12);l.addView(x,lp);}
     for(Proof.Issue i:issues){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(7);l.addView(issue(i),lp);}return l;}
   /** From the top: the sentence as it would be, what changes, why, and a way to leave it. */
   private View issue(Proof.Issue i){int card=pal.card(),ink=pal.over(card),soft=Palette.mix(ink,card,.2f);LinearLayout b=new LinearLayout(this);b.setOrientation(LinearLayout.VERTICAL);b.setBackground(round(card,dp(16)));b.setPadding(dp(16),dp(12),dp(8),dp(6));
@@ -185,11 +185,37 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
     ic.beginBatchEdit();ic.finishComposingText();ic.setSelection(at+i.start,at+i.end);ic.commitText(f,1);ic.setSelection(at+to,at+to);ic.endBatchEdit();checked=about=Proof.fixed(s,i,f);List<Proof.Issue> l=new ArrayList<>();for(Proof.Issue o:issues)if(o!=i)l.add(o.start>=i.end?o.by(by):o);issues=l;last=null;gl=null;forget();tally(Learn.FIXES,1);about="";return true;}
   private void fixAll(){InputConnection ic=getCurrentInputConnection();if(ic==null)return;ic.beginBatchEdit();for(Proof.Issue i:new ArrayList<>(issues)){if(i.fixes.isEmpty())continue;Proof.Issue now=null;for(Proof.Issue o:issues)if(o.key.equals(i.key)&&!o.fixes.isEmpty()){now=o;break;}if(now==null||!fix(now,now.fixes.get(0)))break;}ic.endBatchEdit();show(PROOF);}
 
+  /* ---- rewrites ---- */
+  /** The rewrite you asked for, or null. */private Rewrite.Tone tone;/** The message it is about, the new one, and why there is none. */private String from="",made,oops;
+  /** The key is the problem. */private boolean keyless;/** The new message is in the box. */private boolean used;
+  private void drop(){if(tone==null)return;Writer.stop();tone=null;made=oops=null;keyless=used=false;}
+  /** The box holds something else by now, such as after sending. */
+  private void stale(){if(tone==null||keyless)return;ExtractedText t=whole();if(t==null||t.text.toString().equals(used?made:from))return;drop();if(open==PROOF)tell();}
+  /** Sends the message to be rewritten. This is the only way to Writer, and only a tap leads here. */
+  private void rewrite(Rewrite.Tone t,String not){Writer.stop();tone=t;made=oops=null;used=false;keyless=!Writer.has(this);ExtractedText x=whole();from=x==null?"":x.text.toString();
+    if(keyless)oops="Groq, an online service, writes these, and it needs a free key of your own. Rang sends it only the message in this box, and only when you tap one of these buttons.";else if(x==null)oops="This app doesn't let Rang read the text, or the text is too long.";else if(from.trim().isEmpty())oops="Type a message first.";else if(from.length()>Rewrite.MOST)oops="This message is too long to rewrite. The most is "+Rewrite.MOST+" characters.";
+    else Writer.ask(this,t,from.trim(),not,(s,why,key)->{if(tone!=t)return;made=s;oops=why;keyless=key;tell();});tell();panel.scrollTo(0,0);}
+  /** Puts other words in the box, if it still holds the ones this is about. */
+  private boolean swap(String was,String now){InputConnection ic=getCurrentInputConnection();ExtractedText t=whole();if(ic==null||t==null||!t.text.toString().equals(was))return false;int at=t.startOffset;ic.beginBatchEdit();ic.finishComposingText();ic.setSelection(at,at+was.length());ic.commitText(now,1);ic.endBatchEdit();last=null;gl=null;gone=null;forget();unproof();looking=cf.on(Sw.PROOF);soon();return true;}
+  private void tones(LinearLayout l){LinearLayout r=new LinearLayout(this);r.setGravity(Gravity.CENTER_VERTICAL);r.setPadding(0,dp(4),0,dp(4));TextView m=tv("Make it",15,pal.ink);m.setPadding(0,0,dp(8),0);r.addView(m);
+    for(Rewrite.Tone t:Rewrite.Tone.values()){boolean on=t==tone;int back=on?pal.ac:pal.card();TextView x=tv(t.name,14,on?pal.on:pal.over(back));x.setBackground(round(back,dp(on?10:17)));x.setPadding(dp(11),dp(8),dp(11),dp(8));x.setSelected(on);x.setContentDescription("Make it "+t.name.toLowerCase(Locale.ENGLISH));x.setOnClickListener(v->rewrite(t,null));r.addView(x,chipGap());}
+    HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);hs.addView(r);l.addView(hs,new LinearLayout.LayoutParams(-1,-2));if(tone!=null){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(5);p.bottomMargin=dp(7);l.addView(answer(),p);}}
+  /** The new message, or what came in its way. The buttons are on top, so a long message doesn't push them out of sight. */
+  private View answer(){int card=pal.card(),ink=pal.over(card),soft=Palette.mix(ink,card,.2f);LinearLayout b=new LinearLayout(this),hd=new LinearLayout(this);b.setOrientation(LinearLayout.VERTICAL);b.setBackground(round(card,dp(16)));b.setPadding(dp(12),dp(6),dp(6),dp(12));b.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);hd.setGravity(Gravity.CENTER_VERTICAL);
+    boolean same=made!=null&&made.equals(from.trim()),may=!from.trim().isEmpty()&&from.length()<=Rewrite.MOST;String head=used?"Replaced":oops!=null?keyless?"One step first":"":made==null?"Writing…":same?"Nothing to change":"";
+    if(used)act(hd,"Undo",true,()->{String m=made,o=from;drop();if(!swap(m,o))say("The text has changed since");tell();});
+    else if(keyless)act(hd,Writer.has(this)?"Change the key":"Set it up",true,()->go(new Intent(this,MainActivity.class).putExtra("page","rewrite")));
+    else{if(made!=null&&!same)act(hd,"Use this",true,()->{used=true;if(!swap(from,made)){drop();say("The text has changed since");}tell();});if(made!=null&&!same||oops!=null&&may)act(hd,"Try again",made==null,()->rewrite(tone,made));}
+    TextView w=tv(head,14,soft);w.setPadding(dp(4),0,0,0);hd.addView(w,new LinearLayout.LayoutParams(0,-2,1));hd.addView(small(R.drawable.close,"Close",soft,0,false,()->{drop();tell();}),dp(42),dp(42));b.addView(hd);
+    String s=oops!=null?oops:used?null:made;if(s!=null){TextView t=tv(s,oops!=null?15:16,ink);t.setTypeface(Typeface.DEFAULT);t.setPadding(dp(4),dp(6),dp(10),0);b.addView(t);}
+    if(made!=null&&!used&&!same){List<String> no=Rewrite.lost(from,made);if(!no.isEmpty()){TextView t=tv("Left out: "+String.join(", ",no),14,ink);t.setPadding(dp(4),dp(8),dp(10),0);b.addView(t);}TextView t=tv("Written online by Groq. Read it before you send it.",13,soft);t.setTypeface(Typeface.DEFAULT);t.setPadding(dp(4),dp(8),dp(10),0);b.addView(t);}return b;}
+  private void act(LinearLayout r,String s,boolean main,Runnable go){int back=main?pal.ac:Palette.mix(pal.card(),pal.bg,.55f);TextView x=tv(s,15,main?pal.on:pal.over(pal.card()));x.setBackground(round(back,dp(14)));x.setPadding(dp(16),dp(8),dp(16),dp(8));x.setOnClickListener(v->go.run());r.addView(x,chipGap());}
+
   /* ---- clipboard ---- */
   /** What is being searched for in the clipboard, or null. */
   private String query;
   private void copied(){try{if(pass||Conf.incognito(sp)||!cf.on(Sw.CLIP))return;ClipData c=cm.getPrimaryClip();if(c==null||c.getItemCount()==0)return;PersistableBundle x=c.getDescription().getExtras();if(x!=null&&x.getBoolean("android.content.extra.IS_SENSITIVE"))return;
-      CharSequence t=c.getItemAt(0).getText();if(t!=null&&t.length()>0){clips.add(t.toString());pictured();return;}
+      CharSequence t=c.getItemAt(0).getText();if(t!=null&&Rewrite.key(t.toString()))return;if(t!=null&&t.length()>0){clips.add(t.toString());pictured();return;}
       Uri u=c.getItemAt(0).getUri();if(u!=null&&cf.on(Sw.PICS)&&"content".equals(u.getScheme())){String m=null;ClipDescription ds=c.getDescription();for(int i=0;i<ds.getMimeTypeCount();i++)if(ds.getMimeType(i).startsWith("image/"))m=ds.getMimeType(i);clips.add(getContentResolver(),u,m,"Picture",this::pictured);}
     }catch(RuntimeException e){}}
   /** The newest clip is ready to offer. */
