@@ -29,6 +29,7 @@ final class Sense {
   Now after(Follow.Spot s,Learn own){if(s==null||s.one==null)return null;Integer b=at.get(s.one),a=s.two==null?null:at.get(s.two);Now n=new Now(b==null?null:one[b],a==null||b==null?null:two.get(a<<16|b));
     if(own!=null){n.own=own.after(s.one);if(s.two!=null){Map<String,Integer> m=new HashMap<>(n.own);for(Map.Entry<String,Integer> e:own.after(s.two+" "+s.one).entrySet())m.merge(e.getKey(),2*e.getValue(),Integer::sum);n.own=m;}}
     return n.a==null&&n.b==null&&n.own.isEmpty()?null:n;}
+  /** The number of a word here, or null. */Integer number(String w){return at.get(w);}
   boolean has(String w){return at.containsKey(w);}
 
   /** Words people mix up, whatever keys they are on. */

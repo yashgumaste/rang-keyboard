@@ -13,7 +13,7 @@ final class Conf {
     /* new in 4.0 */INCOG("incog",true),DELWORD("delWord",false),WIPE("wipe",false),SELECT("select",false),FLICK("flick",false),EDITS("edits",false),DIM("dim",false),BLOCK("block",false),SPLIT("split",false),STATS("stats",false),FONT("font",false),
     /* new in 4.1 */HOLDCAPS("holdCaps",true),
     /* new in 4.2 */SENSE("sense",true),
-    /* new in 4.3 */PROOF("proof",true),STYLE("proofStyle",true),
+    /* new in 4.3 */PROOF("proof",true),STYLE("proofStyle",true),ASKS("proofAsk",true),LIVE("proofLive",true),SLIPS("proofLearn",true),
     /* new in 4.4 */REWRITE("rewrite",true);
     final String key;final boolean def;Sw(String k,boolean d){key=k;def=d;}
     boolean on(SharedPreferences p){return p.getBoolean(key,def);}
