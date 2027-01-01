@@ -5,7 +5,7 @@ An Android keyboard that takes on the colours of the app you are typing in. The 
 - **Incognito**: tap the mask and Rang learns and keeps nothing until you tap it again
 - **Touch zones** sized by how often each letter is used, which then move to where you really press
 - **Next word suggestions** that follow how you write, and **emojis** for the word you just typed
-- **Autocorrect** that one backspace undoes, and that knows common Hinglish and Marathi words
+- **Autocorrect** that weighs each word by the words around it, fixes mix-ups such as "then" and "than", knows common Hinglish and Marathi words, and that one backspace undoes
 - **Swipe typing** across the letters, with other guesses one tap away
 - **Devanagari** for Marathi and Hindi, in the InScript order, with the same frequency-sized keys
 - **Voice typing** through the phone's own speech service, with a live waveform
@@ -46,7 +46,7 @@ Some bank and payment apps warn you, or refuse to work, while any app has access
 adb shell pm grant com.rang.keyboard android.permission.WRITE_SECURE_SETTINGS
 ```
 
-Rang then turns colour reading on when the keyboard opens and off as soon as the colours are read, and skips bank and payment apps. It uses the permission for nothing else, see [`Dev.java`](android/keyboard/java/com/rang/keyboard/Dev.java) and [`Reader.java`](android/keyboard/java/com/rang/keyboard/Reader.java). The permission stays after a restart, so Shizuku and Developer options can be turned off afterwards.
+Rang then turns colour reading on when the keyboard opens and off as soon as the colours are read, and skips bank and payment apps, the home screen and phone search. It uses the permission for nothing else, see [`Dev.java`](android/keyboard/java/com/rang/keyboard/Dev.java) and [`Reader.java`](android/keyboard/java/com/rang/keyboard/Reader.java). The permission stays after a restart, so Shizuku and Developer options can be turned off afterwards.
 
 Version 1 did this in a second app, Rang Colour Reader. Version 2 doesn't need it, so you can uninstall it.
 

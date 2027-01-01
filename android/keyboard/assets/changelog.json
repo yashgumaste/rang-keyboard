@@ -1,6 +1,33 @@
 {
  "releases": [
   {
+   "version": "4.2",
+   "date": "2026-12-31",
+   "items": [
+    {
+     "icon": "spellcheck",
+     "title": "Autocorrect follows the sentence",
+     "sub": "It looks at the words around each word",
+     "text": "Type “how ate you” and it becomes “how are you”. Rang now weighs every word by the words before it, and can go back one word when the next one makes it clear. One backspace undoes it. You can turn it off under Typing.",
+     "where": "typing"
+    },
+    {
+     "icon": "auto_awesome",
+     "title": "Common mix-ups",
+     "sub": "to and too, then and than, a and an",
+     "text": "Real words in the wrong place are fixed too, such as “taller then me” or “a apple”, but only when Rang is sure. Otherwise the other word shows above the keys.",
+     "where": "typing"
+    },
+    {
+     "icon": "timer",
+     "title": "Colour reading ends sooner",
+     "sub": "For bank apps opened from search",
+     "text": "If you use developer mode, Rang now turns colour reading off as soon as the picture is taken, instead of more than a second later. It also leaves the home screen and phone search alone, so colour reading isn't on when you search for a bank app and open it. You can change that for each app under Colours.",
+     "where": "colours"
+    }
+   ]
+  },
+  {
    "version": "4.1",
    "date": "2026-12-31",
    "items": [

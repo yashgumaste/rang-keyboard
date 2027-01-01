@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.rang.keyboard" android:versionCode="15" android:versionName="4.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.rang.keyboard" android:versionCode="16" android:versionName="4.2">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <!-- Only asked for when you switch on "Keep new screenshots" -->
   <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
@@ -13,7 +13,7 @@
   <!-- Android gives this only through Shizuku or a computer. In developer mode, Rang uses it to turn its own colour reading on and off, see Dev.java -->
   <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
   <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
-  <queries><package android:name="moe.shizuku.privileged.api"/><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="upi"/></intent><intent><action android:name="android.speech.RecognitionService"/></intent><package android:name="com.rang.reader"/><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
+  <queries><package android:name="moe.shizuku.privileged.api"/><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="upi"/></intent><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent><intent><action android:name="android.speech.RecognitionService"/></intent><package android:name="com.rang.reader"/><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
   <application android:label="Rang Keyboard" android:icon="@mipmap/ic" android:theme="@style/App" android:allowBackup="false" android:usesCleartextTraffic="false">
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
