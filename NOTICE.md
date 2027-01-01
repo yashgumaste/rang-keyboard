@@ -32,7 +32,7 @@ The writing checks use [Harper](https://github.com/Automattic/harper) (`harper-c
 
 # Icons
 
-`back.xml`, `clip.xml`, `close.xml`, `delete.xml`, `mic.xml`, `pin.xml`, `resize.xml` and `search.xml` in `android/keyboard/res/drawable` are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They were converted to Android vector drawables.
+`back.xml`, `check.xml`, `clip.xml`, `close.xml`, `delete.xml`, `mic.xml`, `pin.xml`, `resize.xml` and `search.xml` in `android/keyboard/res/drawable` are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They were converted to Android vector drawables.
 
 `android/keyboard/assets/fonts/icons.ttf` is a small part of Material Symbols Rounded, under the same licence.
 

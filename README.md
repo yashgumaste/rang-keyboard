@@ -6,7 +6,7 @@ An Android keyboard that takes on the colours of the app you are typing in. The 
 - **Touch zones** sized by how often each letter is used, which then move to where you really press
 - **Next word suggestions** that follow how you write, and **emojis** for the word you just typed
 - **Autocorrect** that weighs each word by the words around it, fixes mix-ups such as "then" and "than", knows common Hinglish and Marathi words, and that one backspace undoes
-- **Writing checks** for grammar, spelling and clearer sentences, with a count above the keys, a list of fixes to tap, and underlines in the text if you choose Rang as the spell checker. It all runs on the phone.
+- **Writing checks** for grammar, spelling and clearer sentences, with a check button and a count above the keys, a list of fixes to tap, and underlines in the text if you choose Rang as the spell checker. It all runs on the phone.
 - **Swipe typing** across the letters, with other guesses one tap away
 - **Devanagari** for Marathi and Hindi, in the InScript order, with the same frequency-sized keys
 - **Voice typing** through the phone's own speech service, with a live waveform

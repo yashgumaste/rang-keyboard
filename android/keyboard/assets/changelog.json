@@ -8,7 +8,7 @@
      "icon": "checklist",
      "title": "Writing checks",
      "sub": "Grammar, spelling and mix-ups",
-     "text": "When you pause, Rang looks at the whole message. A number above the keys shows how many suggestions there are. Tap it to see each one with a short reason, and tap the fix to put it in, or fix them all at once.",
+     "text": "When you pause, Rang looks at the whole message. The check button above the keys has a small number that counts the suggestions. Tap it to see each one with a short reason, and tap the fix to put it in, or fix them all at once. You can also tap the button to check yourself.",
      "where": "proof"
     },
     {
@@ -29,7 +29,7 @@
      "icon": "lock",
      "title": "Checked on your phone",
      "sub": "Nothing you write is sent",
-     "text": "The checks are for English and need no internet. Sentences in Hinglish and Marathi are left alone. Close a suggestion and it won't come back. The app is bigger now, because the grammar rules come with it.",
+     "text": "The checks are for English and need no internet. Sentences in Hinglish and Marathi are left alone. Ignore a suggestion and it won't come back. The app is bigger now, because the grammar rules come with it.",
      "where": "proof"
     }
    ]
