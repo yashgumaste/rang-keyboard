@@ -1,0 +1,4 @@
+<spell-checker xmlns:android="http://schemas.android.com/apk/res/android" android:label="@string/spell" android:settingsActivity="com.rang.keyboard.MainActivity">
+  <subtype android:label="@string/spellEn" android:subtypeLocale="en" android:languageTag="en"/>
+  <subtype android:label="@string/spellIn" android:subtypeLocale="en_IN" android:languageTag="en-IN"/>
+</spell-checker>

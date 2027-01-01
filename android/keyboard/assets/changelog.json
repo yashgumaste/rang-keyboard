@@ -1,6 +1,40 @@
 {
  "releases": [
   {
+   "version": "4.3",
+   "date": "2027-01-01",
+   "items": [
+    {
+     "icon": "checklist",
+     "title": "Writing checks",
+     "sub": "Grammar, spelling and mix-ups",
+     "text": "When you pause, Rang looks at the whole message. A number above the keys shows how many suggestions there are. Tap it to see each one with a short reason, and tap the fix to put it in, or fix them all at once.",
+     "where": "proof"
+    },
+    {
+     "icon": "text_fields",
+     "title": "Underlines in your text",
+     "sub": "If you choose Rang as the spell checker",
+     "text": "Rang can also mark mistakes where you typed them. Choose Rang writing checks as the spell checker in Android's settings. Apps draw the underlines themselves, so some show none.",
+     "where": "proof"
+    },
+    {
+     "icon": "edit",
+     "title": "Clearer writing",
+     "sub": "Extra words and very long sentences",
+     "text": "Rang points out words you can leave out, such as “back” in “revert back”, and sentences that are hard to read. You can turn this off on its own.",
+     "where": "proof"
+    },
+    {
+     "icon": "lock",
+     "title": "Checked on your phone",
+     "sub": "Nothing you write is sent",
+     "text": "The checks are for English and need no internet. Sentences in Hinglish and Marathi are left alone. Close a suggestion and it won't come back. The app is bigger now, because the grammar rules come with it.",
+     "where": "proof"
+    }
+   ]
+  },
+  {
    "version": "4.2",
    "date": "2026-12-31",
    "items": [

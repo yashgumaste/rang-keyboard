@@ -1,3 +1,4 @@
 <resources><style name="App" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/back</item></style><color name="back">#FAFAFD</color><style name="Clear" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowIsTranslucent">true</item><item name="android:windowBackground">@android:color/transparent</item></style><color name="icbg">#4A1FC4</color><bool name="reader">false</bool>
+<string name="spell">Rang writing checks</string><string name="spellEn">English</string><string name="spellIn">English (India)</string>
 <string name="sub">Rang · English</string>
 <string name="d">When Rang Keyboard opens, takes a picture of the screen, works out its main colours (behind the text box, the app\'s accent and its send button) and throws the picture away. It cannot read text fields, and keeps only the colours, on this phone. Nothing it sees is sent anywhere.</string></resources>

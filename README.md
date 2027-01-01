@@ -6,6 +6,7 @@ An Android keyboard that takes on the colours of the app you are typing in. The 
 - **Touch zones** sized by how often each letter is used, which then move to where you really press
 - **Next word suggestions** that follow how you write, and **emojis** for the word you just typed
 - **Autocorrect** that weighs each word by the words around it, fixes mix-ups such as "then" and "than", knows common Hinglish and Marathi words, and that one backspace undoes
+- **Writing checks** for grammar, spelling and clearer sentences, with a count above the keys, a list of fixes to tap, and underlines in the text if you choose Rang as the spell checker. It all runs on the phone.
 - **Swipe typing** across the letters, with other guesses one tap away
 - **Devanagari** for Marathi and Hindi, in the InScript order, with the same frequency-sized keys
 - **Voice typing** through the phone's own speech service, with a live waveform
@@ -16,9 +17,9 @@ An Android keyboard that takes on the colours of the app you are typing in. The 
 - A switch for every optional feature
 - **Updates inside the app**, with a card for every change, and setup in three numbered steps
 - Its own screens in Material 3 Expressive, light or dark, with a choice of accent colours
-- Plain Java, with one small library, the [Shizuku](https://github.com/RikkaApps/Shizuku-API) client, for developer mode
+- Plain Java, with an offline grammar checker in Rust and one small library, the [Shizuku](https://github.com/RikkaApps/Shizuku-API) client, for developer mode
 
-Autocorrect and swiping work in English letters only. The Devanagari layout types letters, and suggests words, and next words, it has learned from you.
+Autocorrect, swiping and the writing checks work in English letters only. The Devanagari layout types letters, and suggests words, and next words, it has learned from you.
 
 ## Download
 
@@ -58,7 +59,7 @@ Voice typing works through your phone: Rang asks for the microphone the first ti
 
 ## Build
 
-You need a JDK, `zip`, `unzip`, `curl`, and the Android SDK with `platforms;android-35` and `build-tools;35.0.0`.
+You need a JDK, `zip`, `unzip`, `curl`, and the Android SDK with `platforms;android-35`, `build-tools;35.0.0` and `ndk;30.0.16248370`. The grammar checker in `android/checker` also needs [Rust](https://rustup.rs) with `rustup target add aarch64-linux-android`. It is only built for 64-bit ARM phones. On others Rang still checks spelling and mix-ups. Run `android/tools/licences.py` after changing its libraries.
 
 ```sh
 export ANDROID_HOME=/path/to/sdk
@@ -70,7 +71,7 @@ The APK is written to `android/out/keyboard.apk`. If `android/rang.jks` does not
 
 The official signing key is not in this repository. Android won't install a build signed with a different key over an official one, so uninstall the official one first.
 
-`android/test/run.sh` checks autocorrect, next words, swiping, sums, the split keyboard and colour reading on a desktop, without a phone.
+`android/test/run.sh` checks autocorrect, next words, swiping, sums, the split keyboard, writing checks and colour reading on a desktop, without a phone.
 
 ## Release
 

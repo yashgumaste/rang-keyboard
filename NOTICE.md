@@ -26,6 +26,10 @@ wordfreq includes data from [Google Books Ngrams](http://books.google.com/ngrams
 
 Changes made: only pairs of words in Rang's list from books since 1970 were counted, rare pairs were left out, short forms such as "it's" were put back together, and the counts were turned into rounded chances.
 
+# Grammar rules
+
+The writing checks use [Harper](https://github.com/Automattic/harper) (`harper-core` 3.2.0) by Automattic and its contributors, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). It is used unchanged, through `android/checker`, which adds a few rules. The licences of Harper's own libraries are in `android/keyboard/assets/checker-licences.txt`, which is also in the app. Their source, including the ones under the Mozilla Public License 2.0, is on [crates.io](https://crates.io) under the names and versions listed there.
+
 # Icons
 
 `back.xml`, `clip.xml`, `close.xml`, `delete.xml`, `mic.xml`, `pin.xml`, `resize.xml` and `search.xml` in `android/keyboard/res/drawable` are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They were converted to Android vector drawables.

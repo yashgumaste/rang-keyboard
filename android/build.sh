@@ -15,10 +15,15 @@ aidl 33fe7191cdd69fcb66d649264f3b0c47acb2f3d6343afc05b98dbbff6f221963
 shared 4659642c9339be0a26e9c65bb8648f7ad6d8f4a465f557993ccbc78802381635
 E
 L=(out/libs/{api,provider,aidl,shared}.jar)
+# The offline grammar checker, written in Rust, see checker/. Needs Rust and the NDK. RANG_ABIS can add x86_64, for emulators.
+NDK=${ANDROID_NDK_HOME:-$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)}; rm -rf out/so
+for a in ${RANG_ABIS:-arm64-v8a}; do case $a in arm64-v8a) t=aarch64;; x86_64) t=x86_64;; esac; (cd checker; v=CARGO_TARGET_${t^^}_LINUX_ANDROID_LINKER
+ env $v="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/$t-linux-android26-clang" CARGO_TARGET_DIR=../out/rust RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" cargo build --locked --release --target $t-linux-android)
+ mkdir -p out/so/lib/$a; cp out/rust/$t-linux-android/release/libchecker.so out/so/lib/$a/; done
 for m in keyboard; do rm -rf out/$m; mkdir -p out/$m/{c,d}
  $T/aapt2 compile --dir $m/res -o out/$m/res.zip; A=(); [ -d $m/assets ] && A=(-A $m/assets)
  $T/aapt2 link -o out/$m/u.apk -I $J --manifest $m/AndroidManifest.xml --java out/$m/gen "${A[@]}" out/$m/res.zip
  javac -nowarn -Xlint:-options -encoding UTF-8 -source 11 -target 11 -classpath "$J:$(IFS=:; echo "${L[*]}")" -d out/$m/c $(find $m/java out/$m/gen -name '*.java')
  $T/d8 --release --min-api 26 --lib $J --output out/$m/d $(find out/$m/c -name '*.class') "${L[@]}"
- (cd out/$m/d && zip -q ../u.apk classes.dex); $T/zipalign -f 4 out/$m/u.apk out/$m/a.apk
+ (cd out/$m/d && zip -q ../u.apk classes.dex); (cd out/so && zip -qr ../$m/u.apk lib); $T/zipalign -f 4 out/$m/u.apk out/$m/a.apk
  $T/apksigner sign --ks "$KS" --ks-pass env:RANG_KEYSTORE_PASS --out out/$m.apk out/$m/a.apk; done; ls -la out/*.apk

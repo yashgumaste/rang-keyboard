@@ -13,7 +13,7 @@ final class Lang {
       +"thats=that's whats=what's theres=there's hes=he's shes=she's youre=you're theyre=they're youve=you've weve=we've theyve=they've youll=you'll theyll=they'll itll=it'll wheres=where's hows=how's whos=who's lets=let's "
       +"alot=a_lot aswell=as_well infact=in_fact atleast=at_least incase=in_case eachother=each_other thankyou=thank_you").split(" ");for(String s:f){int i=s.indexOf('=');FIX.put(s.substring(0,i),s.substring(i+1).replace('_',' '));}}
 
-  private volatile W[] words=new W[0];private volatile Map<String,W> set=new HashMap<>();private volatile String bi="";final Sense sense=new Sense();
+  private volatile W[] words=new W[0];private volatile Map<String,W> set=new HashMap<>();private volatile String bi="";Sense sense=new Sense();/** Words that count as known, from calm. */Set<String> mine=Collections.emptySet();
   Learn learn;boolean indian=true,own=true;/** Words never to offer or to correct to, in lower case. */Set<String> blocked=Collections.emptySet();
   private boolean no(String s){return!blocked.isEmpty()&&blocked.contains(s.toLowerCase(Locale.ENGLISH));}
   /** Middles of the letter keys, from the keyboard on screen. */
@@ -25,7 +25,11 @@ final class Lang {
     l.sort((a,b)->b.z-a.z);try(BufferedReader r=new BufferedReader(new InputStreamReader(next,"UTF-8"))){String s=r.readLine();if(s!=null)bi=s;}set=m;words=l.toArray(new W[0]);}
 
   int[] next(char prev){prev=Character.toLowerCase(prev);int p=prev>='a'&&prev<='z'?prev-'a'+1:0;int[] o=new int[26];String b=bi;if(b.length()==702)for(int i=0;i<26;i++)o[i]=b.charAt(26*p+i)-'0';return o;}
-  boolean knows(String l){W w=set.get(l);return w!=null&&(indian||!w.indian)||own&&learn!=null&&learn.knows(l);}
+  boolean knows(String l){W w=set.get(l);return w!=null&&(indian||!w.indian)||mine.contains(l)||own&&learn!=null&&learn.knows(l);}
+  /** Hinglish or Marathi, and not a name or an English word. */
+  boolean mixed(String l){W w=set.get(l);return w!=null&&w.indian&&w.show.equals(w.s);}
+  /** A copy for another thread. It shares the lists, doesn't learn, and takes your words as they are now. */
+  Lang calm(Set<String> mine,boolean indian,Set<String> blocked){Lang c=new Lang();c.words=words;c.set=set;c.bi=bi;c.sense=sense;c.mine=mine;c.own=false;c.indian=indian;c.blocked=blocked;String[] rows={"qwertyuiop","asdfghjkl","zxcvbnm"};for(int i=0;i<3;i++)for(int k=0;k<rows[i].length();k++){int q=rows[i].charAt(k)-'a';c.mid[q]=new float[]{k+.5f+(i==0?0:i==1?.5f:1.5f),i+.5f};}return c;}
 
   /** A lower case word as it should be written, or null if it is neither in the lists nor one of yours. */
   String show(String l){if(no(l))return null;W w=set.get(l);if(w!=null&&(indian||!w.indian))return w.show.equals("i")||w.show.startsWith("i'")?"I"+w.show.substring(1):w.show;return own&&learn!=null&&learn.knows(l)?l:null;}
