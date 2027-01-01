@@ -16,6 +16,7 @@ final class Gram {
   static String s(String v){if(v.equals("have"))return"has";if(v.equals("be"))return"is";int n=v.length();if(v.endsWith("y")&&n>1&&!soft(v.charAt(n-2)))return v.substring(0,n-1)+"ies";return v.matches(".*(s|sh|ch|x|z|o)")?v+"es":v+"s";}
   static String ing(String v){int n=v.length();if(v.endsWith("ie"))return v.substring(0,n-2)+"ying";if(v.endsWith("e")&&!v.endsWith("ee")&&n>2)return v.substring(0,n-1)+"ing";return twice(v)?v+v.charAt(n-1)+"ing":v+"ing";}
   static String past(String v){String[] o=VERB.get(v);if(o!=null)return o[1];int n=v.length();if(v.endsWith("e"))return v+"d";if(v.endsWith("y")&&!soft(v.charAt(n-2)))return v.substring(0,n-1)+"ied";return twice(v)?v+v.charAt(n-1)+"ed":v+"ed";}
+  static String done(String v){String[] o=VERB.get(v);return o!=null?o[2]:past(v);}
   static String many(String s){String o=MANY.get(s);if(o!=null)return o;int n=s.length();if(s.endsWith("y")&&n>1&&!soft(s.charAt(n-2)))return s.substring(0,n-1)+"ies";return s.matches(".*(s|sh|ch|x|z)")||s.equals("potato")||s.equals("tomato")||s.equals("hero")?s+"es":s+"s";}
   /** One of them, or null when it isn't clear. */
   static String one(Lang l,String s){String o=ONE.get(s);if(o!=null)return o;int n=s.length();if(n<4||!s.endsWith("s")||s.endsWith("ss"))return null;if(s.endsWith("ies")&&l.knows(s.substring(0,n-3)+"y"))return s.substring(0,n-3)+"y";if(l.knows(s.substring(0,n-1)))return s.substring(0,n-1);return s.endsWith("es")&&l.knows(s.substring(0,n-2))?s.substring(0,n-2):null;}
@@ -25,7 +26,7 @@ final class Gram {
 
   /* ---- rules written as patterns ---- */
   private static final class Rule{final Pattern find;final String put,kind,why,start;final String[] checks;Rule(Pattern f,String p,String[] c,String k,String w,String start){find=f;put=p;checks=c;kind=k;why=w;this.start=start;}}
-  private static final List<Rule> RULES=new ArrayList<>();
+  private static final List<Rule> RULES=new ArrayList<>(),/** Rules that only ask. */ASKS=new ArrayList<>();private static List<Rule> into=RULES;
   private static final String G="Grammar",M="Missing word",X="Extra word",C="Word choice",S=Proof.CLEARER;
   private static final Map<String,String> NAMES=new LinkedHashMap<>();
   static{String[] n={"obj","me|him|her|us|them|you","pron","i|he|she|we|they|you|it","be","am|is|are|was|were","poss","my|your|his|her|our|their","det","a|an|the|my|your|his|her|our|their|this|that","end","(?=\\s*(?:[.!?,;]|$))","after","(?=\\s*(?:[.!?,;]|$)| (?:and|but|so|because|when|if|now|today|tomorrow|yesterday|tonight|for|in|at|on|with|from|to|every|last|next|later|again|soon|there|here)\\b)","from","(?:^|(?<=[,;.!?] )|(?<=\\b(?:and|but|so|because|then|that|when|if|think|know) ))","not","(?: not|n't)?",
@@ -33,8 +34,8 @@ final class Gram {
   /** It ends in a space or a look at what follows, so it needs no end of its own. */
   private static boolean open(String f){if(f.endsWith(" ")||f.endsWith("$"))return true;if(!f.endsWith(")"))return false;int deep=0;for(int i=f.length()-1;i>=0;i--){if(i>0&&f.charAt(i-1)=='\\')continue;char c=f.charAt(i);if(c==')')deep++;else if(c=='('&&--deep==0)return f.startsWith("(?=",i)||f.startsWith("(?!",i)||f.startsWith("(?<",i);}return false;}
   /** checks: group number, then : any of these uses, ! none of them, or = its part of speech here. Uses are the letters from checker/src/lib.rs. In put, $1{ing} changes the form of a group. */
-  private static void r(String kind,String find,String put,String checks,String why){for(Map.Entry<String,String> e:NAMES.entrySet())find=find.replace(e.getKey(),e.getValue());RULES.add(new Rule(Pattern.compile("(?i)(?<![\\w'’@#./-])"+find+(open(find)?"":"(?![\\w'’@-])")),put,checks.isEmpty()?new String[0]:checks.split(" "),kind,why,null));}
-  static{
+  static void r(String kind,String find,String put,String checks,String why){for(Map.Entry<String,String> e:NAMES.entrySet())find=find.replace(e.getKey(),e.getValue());into.add(new Rule(Pattern.compile("(?i)(?<![\\w'’@#./-])"+find+(open(find)?"":"(?![\\w'’@-])")),put,checks.isEmpty()?new String[0]:checks.split(" "),kind,why,null));}
+  static{School.first();
     r(G,"(?:many|much|few|several) (advice|information|furniture|luggage|equipment|homework|knowledge)s","a lot of $1","","You can't count “$1”.");
     /* tenses */
     r(G,"({be}){not} (?:now )?having (?=(?:a |an |the |one |two |three |four |five |no |some |many |\\d+ )?(?:new |old |big |small |good |elder |younger |own )*(?:brothers?|sisters?|sons?|daughters?|child|children|kids?|cars?|bikes?|house|flat|job|phone|laptop|money|dogs?|cats?|degree|experience|account|licen[cs]e|ideas?|doubts?|questions?|fever|headache|cold|cousins?|friends?|information|knowledge|permission|business)\\b)","@have ","","Use the plain form for what someone has.");
@@ -98,7 +99,7 @@ final class Gram {
     r(C,"(afraid|scared|frightened|proud|jealous|capable|aware|ashamed) (?:from|with|on) (?=(?:{det}|me|him|you|them|us|it|dogs|snakes|spiders|water|heights|ghosts)\\b)","$1 of ","","It is “$1 of”.");
     r(C,"(angry|upset) on (?=(?:me|him|her|you|them|us|my|your|his)\\b)","$1 with ","","It is “$1 with”.");
     r(C,"(?<!\\bby )(reason) (?:of|behind) (?=(?:this|that|the|your|my|his|her)\\b(?! \\w+(?:est)\\b))(?<=what (?:is|was) the reason (?:of|behind) )","$1 for ","","It is “the reason for”.");
-    r(C,"(prefer|prefers|preferred) ((?!rather)\\w+(?: \\w+)?) (?:than|over than) (?=\\w)","$1 $2 to ","","It is “prefer this to that”.");
+    r(C,"(prefer|prefers|preferred) ((?!rather)\\w+(?: (?!rather)\\w+)?) (?:rather than|than|over than) (?=\\w)","$1 $2 to ","","It is “prefer this to that”.");
     r(C,"(congratulations|congrats|congratulate you) for (?=\\w)","$1 on ","","It is “congratulations on”.");
     r(C,"(senior|junior|superior|inferior|prior) than (?=\\w)","$1 to ","","It is “$1 to”.");
     r(C,"(?:in|at) (?=(?:next |last )?{day}s?\\b(?! (?:morning|evening|night|afternoon|times|market)))","on ","","Use “on” with a day.");
@@ -156,14 +157,19 @@ final class Gram {
     r(S,"(have|had|has|having|ask|clear) (a|one|some|small) doubts?(?= (?:regarding|about|in|on|related)\\b|{end})(?<!no \\w{3,6} doubt)","@doubt","",in);
     r(S,"(give|gives|giving|gave|write|writing|wrote) (?:the |an |my |our )?(exam|exams|test)(?={after})","@exam","","Elsewhere, students “take” an exam.");
     r(S,"revert (?=(?:to|me|us|on|with|by|soon|asap)\\b)(?<=\\b(?:please|kindly|will|to|and|you) revert )","reply ","","Elsewhere, “revert” means to go back to how it was.");
+    School.rules();School.together();into=ASKS;School.asks();into=RULES;
   }
 
   /* ---- the text, word by word ---- */
   private final Lang l;private final String s;private final int n;private final int[] a,b;private final String[] w,tag,can;private final List<Proof.Issue> out=new ArrayList<>();private final Map<Integer,Integer> at=new HashMap<>();private final boolean tags;
   private Gram(Lang l,String s,String raw){this.l=l;this.s=s;List<int[]> p=new ArrayList<>();for(Matcher m=Pattern.compile("[\\p{L}\\p{M}\\d]+(?:['’][\\p{L}]+)*").matcher(s);m.find();)p.add(new int[]{m.start(),m.end()});n=p.size();a=new int[n];b=new int[n];w=new String[n];tag=new String[n];can=new String[n];for(int i=0;i<n;i++){a[i]=p.get(i)[0];b[i]=p.get(i)[1];w[i]=s.substring(a[i],b[i]).replace('’','\'').toLowerCase(Locale.ENGLISH);tag[i]=can[i]="";at.put(a[i],i);}
-    boolean any=false;if(raw!=null)for(String x:raw.split("\n"))if(x.startsWith("Tag\t")){String[] q=x.split("\t",-1);Integer i=at.get(Integer.parseInt(q[2]));if(i!=null){tag[i]=q[1];can[i]=q[4];any=true;}}tags=any;}
-  static List<Proof.Issue> find(Lang l,String s,String raw){Gram g=new Gram(l,s,raw);if(g.n<2)return g.out;if(g.tags){g.agree();g.count();g.ask();}g.rules();return g.out;}
-  private void add(int from,int to,String fix,String kind,String why){String old=s.substring(from,to);if(Character.isUpperCase(old.charAt(0))&&!fix.isEmpty())fix=Character.toUpperCase(fix.charAt(0))+fix.substring(1);else if(!old.startsWith("I")&&fix.startsWith("I ")&&from>0&&false)return;if(fix.equals(old))return;for(Proof.Issue o:out)if(from<o.end&&o.start<to)return;out.add(new Proof.Issue(from,to,old,kind,why,"gram:"+old.toLowerCase(Locale.ENGLISH),new ArrayList<>(Collections.singletonList(fix))));}
+    boolean any=false;if(raw!=null)for(String x:raw.split("\n"))if(x.startsWith("Tag\t")){String[] q=x.split("\t",-1);Integer i=at.get(Integer.parseInt(q[2]));if(i!=null){tag[i]=q[1];can[i]=uses(l,w[i],q[4]);any=true;}}tags=any;}
+  static List<Proof.Issue> asks(Lang l,String s,String raw){Gram g=new Gram(l,s,raw);if(g.n>1)g.rules(ASKS);return g.out;}
+  static List<Proof.Issue> find(Lang l,String s,String raw){Gram g=new Gram(l,s,raw);if(g.n<2)return g.out;if(g.tags){g.agree();g.count();g.ask();}g.rules(RULES);Object[] q=School.tag(l,s,g.tags&&g.tag[Math.min(1,g.n-1)].equals("VERB"));if(q!=null)g.add((Integer)q[0],(Integer)q[1],(String)q[2],G,"The short question at the end has to match the start.");return g.out;}
+  /** Names the rule, so a kind of mistake can be left alone. */private String id="gram";
+  /** The checker doesn't say that "reached" is a past form. */
+  static String uses(Lang l,String w,String can){if(!w.endsWith("ed")||w.length()<5||can.indexOf('d')>=0||can.indexOf('b')>=0)return can;String v=base(l,w);return v==null||v.equals(w)||!past(v).equals(w)?can:can+"de";}
+  private void add(int from,int to,String fix,String kind,String why){String old=s.substring(from,to);if(Character.isUpperCase(old.charAt(0))&&!fix.isEmpty())fix=Character.toUpperCase(fix.charAt(0))+fix.substring(1);else if(!old.startsWith("I")&&fix.startsWith("I ")&&from>0&&false)return;if(fix.equals(old))return;for(Proof.Issue o:out)if(from<o.end&&o.start<to)return;out.add(new Proof.Issue(from,to,old,kind,why,id+":"+old.toLowerCase(Locale.ENGLISH),new ArrayList<>(Collections.singletonList(fix))));}
   private void word(int i,String fix,String why){if(fix!=null)add(a[i],b[i],fix,G,why);}
   private boolean is(int i,char c){return can[i].indexOf(c)>=0;}
   private boolean next(int i){return i+1<n&&a[i+1]==b[i]+1&&s.charAt(b[i])==' ';}
@@ -184,7 +190,7 @@ final class Gram {
       int k=i;boolean det=DET.contains(w[k]);String d=w[k];if(det){if(!next(k))continue;k++;if((d.equals("all")||d.equals("both"))&&DET.contains(w[k])&&next(k))k++;}while(k<n&&next(k)&&tag[k].equals("ADJ")&&!is(k,'p')&&is(k,'j')&&!flipped(w[k+1]))k++;if(k+1>=n||!next(k)||!tag[k].equals("NOUN")||GROUP.contains(w[k])&&!w[k].equals("people"))continue;int v=k+1;if(v<n&&set("always never also really still").contains(w[v])&&next(v))v++;
       boolean many=is(k,'p')&&!is(k,'n')&&!is(k,'m')||w[k].equals("people"),one=is(k,'n')&&!is(k,'p')&&det&&!set("these those some many all both few several two three four five six seven eight nine ten most").contains(d)&&(!is(k,'j')||set("brother friend").contains(w[k]));
       // "The price of the dogs is" has its noun first, so a small word after it ends the search
-      if(i>0&&w[i-1].equals("that")&&(one||!det))continue;if(!many&&!one)continue;if(many&&d.equals("a"))continue;
+      if(i>0&&w[i-1].equals("that")&&(one||!det))continue;if(!many&&!one)continue;if(many&&set("a every each").contains(d)||many&&i>0&&set("every each").contains(w[i-1]))continue;
       // Questions, wishes and orders turn the verb
       if(one&&i>0&&set("if that though").contains(w[i-1])&&w[v].equals("were"))continue;
       String f=flip(w[v],many);if(f!=null&&w[v].startsWith("were")&&s.matches("(?i).*\\b(?:if|though|wish)\\b.*"))continue;if(f!=null&&!(one&&w[v].equals("do"))){if(many&&w[v].equals("is")&&v+1<n&&set("all what").contains(w[v+1]))continue;if(many&&w[k].endsWith("s")&&money(k))continue;word(v,f,many?"There is more than one, so use “"+f+"”.":"This is about one, so use “"+f+"”.");continue;}
@@ -211,7 +217,7 @@ final class Gram {
       if(w[i].equals("all")&&i+3<n&&set("my his her our their your the these those").contains(w[i+1])&&next(i+1)&&!GROUP.contains(w[i+2])&&tag[i+2].equals("NOUN")&&is(i+2,'n')&&!is(i+2,'p')&&!is(i+2,'m')&&next(i+2)&&set("are were have").contains(w[i+3]))word(i+2,many(w[i+2]),"“All” is for more than one.");}}
 
   /* ---- questions ---- */
-  private static final Set<String> TURN=set("am is are was were will can should could would have has had");
+  private static final Set<String> TURN=set("am is are was were will can should could would have has had didn't don't doesn't can't won't isn't aren't wasn't weren't haven't hasn't couldn't wouldn't shouldn't");
   private void ask(){boolean q=s.trim().endsWith("?");int i=0;while(i<n&&set("ok okay so and but hey hi then").contains(w[i])&&next(i))i++;if(i+2>=n||!set("what why where how when who whom which").contains(w[i])||!next(i)||!next(i+1))return;if(!q&&!(w[i].equals("why")&&s.trim().matches(".*[\\p{L}.]$")&&n-i<8))return;
     int k=i+1;boolean pron=set("i he she we they you it").contains(w[k]);if(!pron){if(!set("my your his her our their the this").contains(w[k])||!next(k+1)||!tag[k+1].equals("NOUN"))return;k++;}int v=k+1;if(v>=n||!next(k))return;String who=s.substring(a[i+1],b[k]),x=w[v];
     for(int z=v+1;z<n;z++)if(!q||TURN.contains(w[z])&&!TURN.contains(x)||set("do does did").contains(w[z]))return;
@@ -219,16 +225,16 @@ final class Gram {
     if(!q||!pron||set("who whom which when").contains(w[i])&&!w[i].equals("when")||!tag[v].equals("VERB")&&!is(v,'b')&&!is(v,'s')&&!is(v,'d')||is(v,'g'))return;boolean past=is(v,'d')&&!is(v,'b'),he=set("he she it").contains(w[k]);if(w[i].equals("how")&&x.matches("about|come|so"))return;String f=base(l,x);if(f==null||f.equals("be"))return;String d=past?"did":he?"does":"do";add(a[i+1],b[v],d+" "+who+" "+f,G,"Questions need “"+d+"”.");}
 
   /* ---- the patterns ---- */
-  private void rules(){String t=s.replace('’','\'');for(Rule r:RULES){Matcher m=r.find.matcher(t);while(m.find()){if(!fits(r,m,t))continue;String f=put(r,m,t);if(f!=null)add(m.start(),m.end(),f,r.kind,fill(r.why,m));}}}
+  private void rules(List<Rule> RULES){String t=s.replace('’','\'');for(Rule r:RULES){Matcher m=r.find.matcher(t);while(m.find()){if(!fits(r,m,t))continue;String f=put(r,m,t);if(f!=null){id="gram-"+Integer.toHexString(r.why.hashCode());add(m.start(),m.end(),f,r.kind,fill(r.why,m));}}}id="gram";}
   private boolean fits(Rule r,Matcher m,String t){for(String c:r.checks){if(c.startsWith("@")){Integer i=at.get(m.start());switch(c){case"@first":if(i==null||!first(i)&&!set("where what why how").contains(i>0?w[i-1]:""))return false;if(i>0&&set("does did do is are was has have").contains(w[i-1]))return false;break;case"@top":if(!t.substring(0,m.start()).trim().matches("(?i)|.*\\b(?:but|and|so|ok)|.*[,.]"))return false;break;case"@case":if(!Character.isUpperCase(t.charAt(m.end()))&&true)return false;break;case"@me":if(!t.substring(m.end()).matches("(?i) (?:is|are|was|were|has|have|had|will|can|went|go|came|come|like|want|did|do|\\w+ed|am|both|going|saw|got|ate|bought|met|made)\\b.*")&&m.group(2)==null)return false;break;case"@as":{String x=m.group(1).substring(3).toLowerCase(Locale.ENGLISH);Integer j=at.get(m.start()+3);if(j==null||tags&&!is(j,'j')&&!is(j,'r')||x.matches("other|rather|more|less|better|\\w+er"))return false;}}continue;}
       if(c.equals("4!"))continue;if(!tags)return false;int g=c.charAt(0)-'0';if(m.group(g)==null)return false;int p=m.start(g);while(p<m.end(g)&&t.charAt(p)==' ')p++;Integer i=at.get(p);if(i==null)return false;String x=c.substring(2);switch(c.charAt(1)){case':':{boolean ok=false;for(char q:x.toCharArray())ok|=is(i,q);if(!ok)return false;break;}case'!':for(char q:x.toCharArray())if(is(i,q))return false;break;default:if(!Arrays.asList(x.split("\\|")).contains(tag[i]))return false;}}return true;}
   private static String g(Matcher m,int i){return i>m.groupCount()||m.group(i)==null?"":m.group(i);}
-  private String form(String x,String how){String k=x.toLowerCase(Locale.ENGLISH),v=base(l,k);switch(how){case"ly":return k.equals("good")?"well":k.endsWith("y")?k.substring(0,k.length()-1)+"ily":k.endsWith("le")?k.substring(0,k.length()-1)+"y":k+"ly";case"ed":return k.equals("tiring")?"tired":k.equals("annoying")?"annoyed":k.replaceAll("ing$","ed");case"base":return v;case"ing":return v==null?null:ing(v);case"past":return v==null?null:v.equals("be")?k.equals("are")?"were":"was":past(v);case"done":return v==null||VERB.get(v)==null?null:VERB.get(v)[2];default:return null;}}
+  private String form(String x,String how){String k=x.toLowerCase(Locale.ENGLISH),v=base(l,k);switch(how){case"ly":return k.equals("good")?"well":k.endsWith("y")?k.substring(0,k.length()-1)+"ily":k.endsWith("le")?k.substring(0,k.length()-1)+"y":k+"ly";case"ed":return k.equals("tiring")?"tired":k.equals("annoying")?"annoyed":k.replaceAll("ing$","ed");case"base":return v;case"ing":return v==null?null:ing(v);case"past":return v==null?null:v.equals("be")?k.equals("are")?"were":"was":past(v);case"done":return v==null?null:v.equals("be")?"been":done(v);case"s":{String f=flip(k,false);return f!=null?f:v==null?null:s(v);}case"one":return one(l,k);case"many":return flip(k,true);default:return null;}}
   private static final Pattern SLOT=Pattern.compile("\\$(\\d)(?:\\{(\\w+)\\})?");
   /** The text with its groups filled in, or null when a form isn't known. */
   private String fill(String p,Matcher m){StringBuffer o=new StringBuffer();Matcher q=SLOT.matcher(p);while(q.find()){String x=g(m,q.group(1).charAt(0)-'0');if(q.group(2)!=null)x=form(x,q.group(2));if(x==null)return null;q.appendReplacement(o,Matcher.quoteReplacement(p.startsWith("“")?x.trim():x));}q.appendTail(o);return o.toString();}
-  private static String an(String x){x=x.trim().toLowerCase(Locale.ENGLISH);return x.matches("(?:honest|hour|heir).*")||"aeiou".indexOf(x.charAt(0))>=0&&!x.matches("(?:uni|use|usu|eu|one).*")?"an ":"a ";}
-  private static String er(String x){x=x.toLowerCase(Locale.ENGLISH);if(x.endsWith("y"))return x.substring(0,x.length()-1)+"ier";if(x.endsWith("e"))return x+"r";return x.matches("big|hot|thin|fat")?x+x.charAt(x.length()-1)+"er":x+"er";}
+  static String an(String x){x=x.trim().toLowerCase(Locale.ENGLISH);return x.matches("(?:honest|hour|heir).*")||"aeiou".indexOf(x.charAt(0))>=0&&!x.matches("(?:uni|use|usu|eu|one).*")?"an ":"a ";}
+  static String er(String x){x=x.toLowerCase(Locale.ENGLISH);if(x.endsWith("y"))return x.substring(0,x.length()-1)+"ier";if(x.endsWith("e"))return x+"r";return x.matches("big|hot|thin|fat")?x+x.charAt(x.length()-1)+"er":x+"er";}
   private String put(Rule r,Matcher m,String t){if(!r.put.startsWith("@"))return fill(r.put,m);String g1=g(m,1),k1=g1.toLowerCase(Locale.ENGLISH),g2=g(m,2),g3=g(m,3);int i=at.containsKey(m.start())?at.get(m.start()):0;String who=i>0?w[i-1]:"";boolean he=k1.startsWith("he")||k1.startsWith("she")||k1.startsWith("it");
     switch(r.put){case"@have ":{boolean no=m.group().toLowerCase(Locale.ENGLISH).matches(".*(?: not|n't) (?:now )?having ");if(k1.startsWith("w"))return no?"didn't have ":"had ";boolean one=k1.equals("is");if(!set("i he she we they you").contains(who)&&(!tags||i==0||!tag[i-1].equals("NOUN")&&!tag[i-1].equals("PROPN")))return null;if(i>1&&next(i-2)&&!first(i-1)&&!tag[i-1].equals("NOUN")&&set("what where how why").contains(w[i-2]))return null;return no?one?"doesn't have ":"don't have ":one?"has ":"have ";}
       case"@plain ":{String v=base(l,g3.toLowerCase(Locale.ENGLISH)),p=k1.startsWith("i")?"I":g1.split("[ ']")[0];return v==null?null:p+(g2.isEmpty()?"":he?" doesn't":" don't")+" "+(he&&g2.isEmpty()?s(v):v)+" ";}
@@ -253,5 +259,5 @@ final class Gram {
       case"@grad":return k1.equals("ed")?"graduated from ":k1.equals("ing")?"graduating from ":"graduate from ";case"@prepone":return k1.equals("d")?"brought forward":k1.equals("s")?"brings forward":"bring forward";
       case"@off":return g1+"turn "+g2.toLowerCase(Locale.ENGLISH)+" the "+g3;case"@open":return"turn "+(k1.equals("open")?"on":"off")+" the "+g2;case"@doubt":return g1+" "+g2+" question"+(m.group().endsWith("s")?"s":"");
       case"@exam":{String v=k1.startsWith("gav")||k1.startsWith("wro")?"took":k1.endsWith("ing")?"taking":k1.endsWith("s")?"takes":"take";String x=m.group().substring(g1.length());return v+(x.matches(" (?i)(?:exam|test)")?" an"+(x.trim().startsWith("t")?"":"")+x:x).replace(" an test"," a test");}}
-    return null;}
+    return School.put(l,r.put,m);}
 }

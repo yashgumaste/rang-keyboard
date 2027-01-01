@@ -1,0 +1,13 @@
+package com.rang.keyboard;
+import java.nio.charset.StandardCharsets;import java.nio.file.*;import java.util.*;import java.util.stream.*;
+/** Chooses which of LanguageTool's rules Rang keeps. Needs the checker as a desktop library, so run.sh leaves it out.
+ *  examples <assets> <all.txt> <examples.txt> : prints the rules that put their own wrong examples right and leave their right ones alone.
+ *  flags <assets> <all.txt> <kept> <text> <part> <parts> : prints what the kept rules say about text that is right. */
+public class BookTest {
+  static Lang l;static Book b=new Book();static List<String> all;
+  public static void main(String[] a)throws Exception{Path d=Paths.get(a[1]);Lang w=new Lang();w.load(Files.newInputStream(d.resolve("words.txt")),Files.newInputStream(d.resolve("indian.txt")),Files.newInputStream(d.resolve("next.txt")));w.sense.load(Files.newInputStream(d.resolve("sense.bin")));l=w.calm(new HashSet<>(),true,Collections.emptySet());b.load(Files.newInputStream(Paths.get(a[2])));
+    if(a[0].equals("examples")){Map<Integer,List<String[]>> m=new TreeMap<>();for(String x:Files.readAllLines(Paths.get(a[3]))){String[] q=x.split("\t",-1);m.computeIfAbsent(Integer.parseInt(q[0]),k->new ArrayList<>()).add(q);}
+      for(Map.Entry<Integer,List<String[]>> e:m.entrySet()){int hit=0,want=0,bad=0;for(String[] q:e.getValue()){boolean wrong=q.length>2;String s=wrong?q[1]+q[2]+q[3]:q[1];List<Proof.Issue> f=b.find(l,s,Checker.check(s),e.getKey(),false);if(!wrong){if(!f.isEmpty())bad++;continue;}want++;for(Proof.Issue i:f){String now=Proof.fixed(s,i,i.fixes.get(0)).replaceAll("\\s+"," ").trim();boolean ok=q[4].isEmpty();for(String c:q[4].split("\\|"))ok|=(q[1]+c+q[3]).replaceAll("\\s+"," ").trim().equals(now);if(ok){hit++;break;}}}System.out.println(e.getKey()+" "+hit+" "+want+" "+bad);}return;}
+    Set<Integer> keep=new HashSet<>();for(String x:Files.readAllLines(Paths.get(a[3])))keep.add(Integer.parseInt(x.split(" ")[0]));List<String> names=new ArrayList<>();for(String x:Files.readAllLines(Paths.get(a[2])))names.add(x.substring(0,x.indexOf('\t')));
+    int p=Integer.parseInt(a[5]),n=Integer.parseInt(a[6]),k=0,c=0;long t=0;for(String s:Files.readAllLines(Paths.get(a[4]))){if(k++%n!=p||s.isEmpty())continue;String raw=Checker.check(s);long z=System.nanoTime();List<Proof.Issue> f=b.find(l,s,raw);t+=System.nanoTime()-z;c++;for(Proof.Issue i:f){String id=i.key.substring(3,i.key.indexOf(':'));int r=names.indexOf(id);if(keep.contains(r))System.out.println("FLAG\t"+r+"\t"+id+"\t"+i.old+" > "+String.join("/",i.fixes)+"\t"+s);}}System.out.println("TIME "+c+" sentences, "+t/1000/Math.max(1,c)+" µs each");}
+}
