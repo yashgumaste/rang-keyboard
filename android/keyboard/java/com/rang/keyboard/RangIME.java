@@ -166,7 +166,7 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
   /** The text that issues are about. */private String checked="";
   private void tell(){badge();if(open==PROOF){int y=panel.getScrollY();panel.removeAllViews();panel.addView(proofPanel());panel.post(()->panel.scrollTo(0,y));}}
   /** The button is there in every ordinary text box. Its small number counts the suggestions. */
-  private void badge(){int n=issues.size();boolean on=voice==null&&(cf.on(Sw.PROOF)||cf.on(Sw.REWRITE)&&Writer.has(this))&&!kv.deva&&guesses();bProof.setVisibility(on?View.VISIBLE:View.GONE);if(!on)return;boolean up=open==PROOF;button(bProof,up);bProof.count(n,up?pal.on:pal.ac,up?pal.ac:pal.on);bProof.setContentDescription(n==0?"Check my writing":n==1?"1 writing suggestion":n+" writing suggestions");}
+  private void badge(){int n=issues.size();boolean on=voice==null&&(cf.on(Sw.PROOF)||cf.on(Sw.REWRITE)&&Writer.ready(this))&&!kv.deva&&guesses();bProof.setVisibility(on?View.VISIBLE:View.GONE);if(!on)return;boolean up=open==PROOF;button(bProof,up);bProof.count(n,up?pal.on:pal.ac,up?pal.ac:pal.on);bProof.setContentDescription(n==0?"Check my writing":n==1?"1 writing suggestion":n+" writing suggestions");}
   /** Checks right now, when you ask for it. */
   private void check(){query=null;boolean on=cf.on(Sw.PROOF);looking=on&&issues.isEmpty();about="";show(PROOF);h.removeCallbacks(proof);if(on)proof();}
   /** The panel waits for an answer. */private boolean looking;/** The app doesn't let Rang see the text. */private boolean blind;
@@ -194,13 +194,13 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
 
   /* ---- rewrites ---- */
   /** The rewrite you asked for, or null. */private Rewrite.Tone tone;/** The message it is about, the new one, and why there is none. */private String from="",made,oops;
-  /** The key is the problem. */private boolean keyless;/** The new message is in the box. */private boolean used;
-  private void drop(){if(tone==null)return;Writer.stop();tone=null;made=oops=null;keyless=used=false;}
+  /** The key is the problem. */private boolean keyless;/** You haven't read yet where the message goes. */private boolean first;/** The new message is in the box. */private boolean used;
+  private void drop(){if(tone==null)return;Writer.stop();tone=null;made=oops=null;keyless=first=used=false;}
   /** The box holds something else by now, such as after sending. */
   private void stale(){if(tone==null||keyless)return;ExtractedText t=whole();if(t==null||t.text.toString().equals(used?made:from))return;drop();if(open==PROOF)tell();}
   /** Sends the message to be rewritten. This is the only way to Writer, and only a tap leads here. */
-  private void rewrite(Rewrite.Tone t,String not){Writer.stop();tone=t;made=oops=null;used=false;keyless=!Writer.has(this);ExtractedText x=whole();from=x==null?"":x.text.toString();
-    if(keyless)oops="Groq, an online service, writes these, and it needs a free key of your own. Rang sends it only the message in this box, and only when you tap one of these buttons.";else if(x==null)oops="This app doesn't let Rang read the text, or the text is too long.";else if(from.trim().isEmpty())oops="Type a message first.";else if(from.length()>Rewrite.MOST)oops="This message is too long to rewrite. The most is "+Rewrite.MOST+" characters.";
+  private void rewrite(Rewrite.Tone t,String not){Writer.stop();tone=t;made=oops=null;used=false;keyless=!Writer.ready(this);first=!keyless&&!Writer.told(this);ExtractedText x=whole();from=x==null?"":x.text.toString();
+    if(keyless)oops="Groq, an online service, writes these, and it needs a free key of your own. Rang sends it only the message in this box, and only when you tap one of these buttons.";else if(first)oops="Groq, an online service, writes these. Rang sends it only the message in this box, and only when you tap one of these buttons. Groq is for people of 18 and over.";else if(x==null)oops="This app doesn't let Rang read the text, or the text is too long.";else if(from.trim().isEmpty())oops="Type a message first.";else if(from.length()>Rewrite.MOST)oops="This message is too long to rewrite. The most is "+Rewrite.MOST+" characters.";
     else Writer.ask(this,t,from.trim(),not,(s,why,key)->{if(tone!=t)return;made=s;oops=why;keyless=key;tell();});tell();panel.scrollTo(0,0);}
   /** Puts other words in the box, if it still holds the ones this is about. */
   private boolean swap(String old,String now){InputConnection ic=getCurrentInputConnection();ExtractedText t=whole();if(ic==null||t==null||!t.text.toString().equals(old))return false;int at=t.startOffset;ic.beginBatchEdit();ic.finishComposingText();ic.setSelection(at,at+old.length());ic.commitText(now,1);ic.endBatchEdit();last=null;gl=null;gone=null;forget();unproof();looking=cf.on(Sw.PROOF);soon();return true;}
@@ -209,9 +209,10 @@ public class RangIME extends InputMethodService implements KeyView.Out,SharedPre
     HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);hs.addView(r);l.addView(hs,new LinearLayout.LayoutParams(-1,-2));if(tone!=null){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(5);p.bottomMargin=dp(7);l.addView(answer(),p);}}
   /** The new message, or what came in its way. The buttons are on top, so a long message doesn't push them out of sight. */
   private View answer(){int card=pal.card(),ink=pal.over(card),soft=Palette.mix(ink,card,.2f);LinearLayout b=new LinearLayout(this),hd=new LinearLayout(this);b.setOrientation(LinearLayout.VERTICAL);b.setBackground(round(card,dp(16)));b.setPadding(dp(12),dp(6),dp(6),dp(12));b.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);hd.setGravity(Gravity.CENTER_VERTICAL);
-    boolean same=made!=null&&made.equals(from.trim()),may=!from.trim().isEmpty()&&from.length()<=Rewrite.MOST;String head=used?"Replaced":oops!=null?keyless?"One step first":"":made==null?"Writing…":same?"Nothing to change":"";
+    boolean same=made!=null&&made.equals(from.trim()),may=!from.trim().isEmpty()&&from.length()<=Rewrite.MOST;boolean ours=keyless&&!Writer.has(this)&&Writer.stocked(this);String head=used?"Replaced":oops!=null?first?"Before you start":keyless&&!ours?"One step first":"":made==null?"Writing…":same?"Nothing to change":"";
     if(used)act(hd,"Undo",true,()->{String m=made,o=from;drop();if(!swap(m,o))say("The text has changed since");tell();});
-    else if(keyless)act(hd,Writer.has(this)?"Change the key":"Set it up",true,()->go(new Intent(this,MainActivity.class).putExtra("page","rewrite")));
+    else if(first)act(hd,"Go on",true,()->{Writer.tell(this);rewrite(tone,null);});
+    else if(keyless){act(hd,ours?"Add my key":Writer.has(this)?"Change the key":"Set it up",true,()->go(new Intent(this,MainActivity.class).putExtra("page","rewrite")));if(ours&&may)act(hd,"Try again",false,()->rewrite(tone,null));}
     else{if(made!=null&&!same)act(hd,"Use this",true,()->{used=true;if(!swap(from,made)){drop();say("The text has changed since");}tell();});if(made!=null&&!same||oops!=null&&may)act(hd,"Try again",made==null,()->rewrite(tone,made));}
     TextView w=tv(head,14,soft);w.setPadding(dp(4),0,0,0);hd.addView(w,new LinearLayout.LayoutParams(0,-2,1));hd.addView(small(R.drawable.close,"Close",soft,0,false,()->{drop();tell();}),dp(42),dp(42));b.addView(hd);
     String s=oops!=null?oops:used?null:made;if(s!=null){TextView t=tv(s,oops!=null?15:16,ink);t.setTypeface(Typeface.DEFAULT);t.setPadding(dp(4),dp(6),dp(10),0);b.addView(t);}
