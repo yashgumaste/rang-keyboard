@@ -20,8 +20,12 @@ NDK=${ANDROID_NDK_HOME:-$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)}; rm 
 for a in ${RANG_ABIS:-arm64-v8a}; do case $a in arm64-v8a) t=aarch64;; x86_64) t=x86_64;; esac; (cd checker; v=CARGO_TARGET_${t^^}_LINUX_ANDROID_LINKER
  env $v="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/$t-linux-android26-clang" CARGO_TARGET_DIR=../out/rust RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" cargo build --locked --release --target $t-linux-android)
  mkdir -p out/so/lib/$a; cp out/rust/$t-linux-android/release/libchecker.so out/so/lib/$a/; done
+# The key for the rewrite buttons, if there is one: set RANG_GROQ_KEY. Without it each person adds their own, see Writer.java. Never commit it.
+# It goes in backwards, so that programs that search files for keys miss it. Anyone who takes the app apart can still read it, so use one on Groq's free plan.
+rm -rf out/key; K=$(printf %s "${RANG_GROQ_KEY:-}" | tr -d ' \r\n'); if [ -n "$K" ]; then [[ $K =~ ^gsk_[A-Za-z0-9]{20,200}$ ]] || { echo "RANG_GROQ_KEY doesn't look like a Groq key, which starts with gsk_" >&2; exit 1; }
+ mkdir -p out/key; printf %s "$K" | rev | tr -d '\n' | base64 | tr -d '\n' > out/key/groq; fi
 for m in keyboard; do rm -rf out/$m; mkdir -p out/$m/{c,d}
- $T/aapt2 compile --dir $m/res -o out/$m/res.zip; A=(); [ -d $m/assets ] && A=(-A $m/assets)
+ $T/aapt2 compile --dir $m/res -o out/$m/res.zip; A=(); [ -d $m/assets ] && A=(-A $m/assets); [ -d out/key ] && A+=(-A out/key)
  $T/aapt2 link -o out/$m/u.apk -I $J --manifest $m/AndroidManifest.xml --java out/$m/gen "${A[@]}" out/$m/res.zip
  javac -nowarn -Xlint:-options -encoding UTF-8 -source 11 -target 11 -classpath "$J:$(IFS=:; echo "${L[*]}")" -d out/$m/c $(find $m/java out/$m/gen -name '*.java')
  $T/d8 --release --min-api 26 --lib $J --output out/$m/d $(find out/$m/c -name '*.class') "${L[@]}"

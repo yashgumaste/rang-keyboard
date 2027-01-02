@@ -44,6 +44,18 @@ jobs:
             echo "::error::Version $V is already released. Raise versionCode and versionName first."; exit 1; fi
           python3 android/tools/notes.py "${V%%-*}" > /dev/null
 
+      # The rewrite buttons use this key for everyone who hasn't added their own. It ends up inside the APK, where it can be
+      # read by anyone who takes the app apart, so it must be a key on Groq's free plan
+      - name: Groq key present?
+        env:
+          GROQ_FREE_KEY: ${{ secrets.GROQ_FREE_KEY }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          if [ -z "$GROQ_FREE_KEY" ]; then
+            if [ "$PUBLISH" = true ]; then
+              echo "::error::Add the GROQ_FREE_KEY secret (Settings > Secrets and variables > Actions)"; exit 1; fi
+            echo "::warning::No GROQ_FREE_KEY secret: in this build each person has to add their own key"; fi
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -66,6 +78,7 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           RANG_KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
           RANG_KEYSTORE: ${{ runner.temp }}/rang.jks
+          RANG_GROQ_KEY: ${{ secrets.GROQ_FREE_KEY }}
         run: |
           trap 'rm -f "$RANG_KEYSTORE"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$RANG_KEYSTORE"
