@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.rang.keyboard" android:versionCode="19" android:versionName="4.5">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.rang.keyboard" android:versionCode="21" android:versionName="4.6">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <!-- Only asked for when you switch on "Keep new screenshots" -->
   <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>

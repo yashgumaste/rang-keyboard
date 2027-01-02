@@ -97,3 +97,32 @@ Developer mode uses the [Shizuku API](https://github.com/RikkaApps/Shizuku-API) 
 - the word lists in `emoji-words.txt` and a list of popular emojis, written by hand
 
 Changes made: the words were split, put in lower case without accents, and sorted by how well they fit, and most words of one or two letters were left out. Both licences are in `android/keyboard/assets/emoji-licences.txt`, which is also in the app.
+
+# Animations
+
+The animations were written for Rang in Java. These projects, all under the MIT licence, gave the ideas for some of them:
+
+- [RepGem](https://github.com/ismnoiet/repgem-catalog), copyright (c) 2026 ismnoiet: a deleted clip or word that turns to dust
+- [Pow](https://github.com/EmergeTools/Pow), copyright (c) 2023 Emerge Tools, Inc.: things that hop, float up and glow
+- [NumberFlow](https://github.com/barvian/number-flow), copyright (c) 2024 Maxwell Barvian: numbers whose digits roll
+- [interior](https://github.com/ddoemonn/interior), copyright (c) 2026 ozzy: buttons that fill while they are held
+- [icons](https://github.com/pqoqubbw/icons), copyright (c) 2024-2027 pqoqubbw: icons that move when they are tapped
+- [goey-toast](https://github.com/anl331/goey-toast), copyright (c) 2026 the goey-toast author, anl331: a message that grows out of a small pill
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

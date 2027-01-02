@@ -14,7 +14,8 @@ final class Conf {
     /* new in 4.1 */HOLDCAPS("holdCaps",true),
     /* new in 4.2 */SENSE("sense",true),
     /* new in 4.3 */PROOF("proof",true),STYLE("proofStyle",true),ASKS("proofAsk",true),LIVE("proofLive",true),SLIPS("proofLearn",true),
-    /* new in 4.4 */REWRITE("rewrite",true);
+    /* new in 4.4 */REWRITE("rewrite",true),
+    /* new in 4.6 */MOVE("move",true);
     final String key;final boolean def;Sw(String k,boolean d){key=k;def=d;}
     boolean on(SharedPreferences p){return p.getBoolean(key,def);}
   }

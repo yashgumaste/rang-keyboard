@@ -18,6 +18,7 @@ An Android keyboard that takes on the colours of the app you are typing in. The 
 - Your own long press time, a number row, a number pad, four key shapes, one shape per app if you like, and a resizable keyboard
 - A switch for every optional feature
 - **Updates inside the app**, with a card for every change, and setup in three numbered steps
+- **Animations** on the keys, the panels and Rang's own screens, which never hold up typing, with one switch to turn them off
 - Its own screens in Material 3 Expressive, light or dark, with a choice of accent colours
 - Plain Java, with an offline grammar checker in Rust and one small library, the [Shizuku](https://github.com/RikkaApps/Shizuku-API) client, for developer mode
 
