@@ -1,6 +1,38 @@
 {
  "releases": [
   {
+   "version": "4.6",
+   "date": "2027-01-02",
+   "items": [
+    {
+     "icon": "animation",
+     "title": "Movement everywhere",
+     "sub": "Keys, panels and pages",
+     "text": "Keys dip and spring back under your finger, letters pop when caps comes on, colours pour over the keyboard when you change apps, and the symbols come in like a wave. Typing doesn't wait for any of it: each letter goes in the moment you tap.",
+     "where": "theme"
+    },
+    {
+     "icon": "auto_awesome",
+     "title": "See what just happened",
+     "sub": "Dust, ticks and moving lists",
+     "text": "A clip you delete turns to dust and the others close the gap. A fix you tap gets a tick and leaves. Emojis float up when you add them, and a rewrite writes itself in."
+    },
+    {
+     "icon": "touch_app",
+     "title": "Hold to delete for good",
+     "sub": "For buttons you can't undo",
+     "text": "The buttons that empty your typing stats, the heatmap or your saved sentences now fill up while you hold them, so one wrong tap can't do it."
+    },
+    {
+     "icon": "toggle_on",
+     "title": "One switch for all of it",
+     "sub": "In Settings, App look",
+     "text": "Turn Animations off and everything changes at once, as before. Rang also keeps still when your phone's own animations are off.",
+     "where": "theme"
+    }
+   ]
+  },
+  {
    "version": "4.5",
    "date": "2027-01-02",
    "items": [
