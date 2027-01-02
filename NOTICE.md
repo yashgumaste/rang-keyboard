@@ -85,3 +85,11 @@ Developer mode uses the [Shizuku API](https://github.com/RikkaApps/Shizuku-API) 
 > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
+
+`android/keyboard/assets/emoji-find.txt`, the words for the emoji search, was made by `prototype-src/emojifind.py` from:
+
+- [emojilib](https://github.com/muan/emojilib) 4.0.3 by Mu-An Chiou, under the MIT licence
+- the English, Hindi and Marathi emoji names and keywords of [Unicode CLDR](https://cldr.unicode.org) 49.1, copyright © Unicode, Inc., under the [Unicode License v3](https://www.unicode.org/license.txt)
+- the word lists in `emoji-words.txt` and a list of popular emojis, written by hand
+
+Changes made: the words were split, put in lower case without accents, and sorted by how well they fit, and most words of one or two letters were left out. Both licences are in `android/keyboard/assets/emoji-licences.txt`, which is also in the app.
