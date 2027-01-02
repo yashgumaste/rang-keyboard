@@ -1,6 +1,24 @@
 {
  "releases": [
   {
+   "version": "4.5",
+   "date": "2027-01-02",
+   "items": [
+    {
+     "icon": "search",
+     "title": "Emoji search",
+     "sub": "Type a word, get the emoji",
+     "text": "Open the emojis and tap Search emojis at the top. Words work in English, Hinglish, Hindi and Marathi, so elephant, hathi and हत्ती all find 🐘, and small typing mistakes are fine. Tap as many emojis as you like, hold one for its skin tones, and tap the tick to go back to typing."
+    },
+    {
+     "icon": "palette",
+     "title": "Coloured emoji tabs",
+     "sub": "The groups stand apart from the emojis",
+     "text": "The row of groups above the emojis now sits on a bar in the app's colour, and the open group is filled in, so it no longer looks like a row of emojis to put in."
+    }
+   ]
+  },
+  {
    "version": "4.4",
    "date": "2027-01-01",
    "items": [

@@ -5,6 +5,7 @@ An Android keyboard that takes on the colours of the app you are typing in. The 
 - **Incognito**: tap the mask and Rang learns and keeps nothing until you tap it again
 - **Touch zones** sized by how often each letter is used, which then move to where you really press
 - **Next word suggestions** that follow how you write, and **emojis** for the word you just typed
+- **Emoji search** in English, Hinglish, Hindi and Marathi words, which forgives small typing mistakes
 - **Autocorrect** that weighs each word by the words around it, fixes mix-ups such as "then" and "than", knows common Hinglish and Marathi words, and that one backspace undoes
 - **Writing checks** for grammar, spelling and clearer sentences, with a check button and a count above the keys, a list of fixes to tap, and underlines in the text if you choose Rang as the spell checker. A fix for the last words also shows above the keys while you type. It all runs on the phone.
 - **Rewrite buttons** that make your message concise, funny, professional or friendly. You see the new message before it replaces yours. They are online and optional. They work right away on a free limit that everyone who uses Rang shares, or on your own with a free key from [Groq](https://console.groq.com/keys).
