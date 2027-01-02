@@ -36,6 +36,10 @@ The writing checks use [Harper](https://github.com/Automattic/harper) (`harper-c
 
 `android/keyboard/assets/mix.bin` was made by `prototype-src/mix.py`. It says how often words such as "me" and "my" stand next to others. It is made from the English Fiction 2-grams of [Google Books Ngrams](https://books.google.com/ngrams), version 20200217, under the [Creative Commons Attribution 3.0 licence](https://creativecommons.org/licenses/by/3.0/). Changes made: only 354 pairs of words that are often mixed up were kept, and the counts were turned into rounded chances.
 
+# What words are about
+
+`android/keyboard/assets/topic.bin` was made by `prototype-src/topic.py` from [GloVe](https://nlp.stanford.edu/projects/glove/) by Jeffrey Pennington, Richard Socher and Christopher D. Manning, trained on Wikipedia and Gigaword 5, under the [Public Domain Dedication and License](https://opendatacommons.org/licenses/pddl/1-0/). Changes made: only words in Rang's lists were kept, with 64 rounded numbers each.
+
 # Icons
 
 `back.xml`, `check.xml`, `clip.xml`, `close.xml`, `delete.xml`, `mic.xml`, `pin.xml`, `resize.xml` and `search.xml` in `android/keyboard/res/drawable` are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They were converted to Android vector drawables.
