@@ -11,7 +11,7 @@ final class Lang {
   private static final Map<String,String> FIX=new HashMap<>();
   static{String[] f=("i=I im=I'm ive=I've dont=don't doesnt=doesn't didnt=didn't cant=can't wont=won't isnt=isn't arent=aren't wasnt=wasn't werent=weren't hasnt=hasn't havent=haven't hadnt=hadn't couldnt=couldn't wouldnt=wouldn't shouldnt=shouldn't "
       +"thats=that's whats=what's theres=there's hes=he's shes=she's youre=you're theyre=they're youve=you've weve=we've theyve=they've youll=you'll theyll=they'll itll=it'll wheres=where's hows=how's whos=who's lets=let's "
-      +"alot=a_lot aswell=as_well infact=in_fact atleast=at_least incase=in_case eachother=each_other thankyou=thank_you").split(" ");for(String s:f){int i=s.indexOf('=');FIX.put(s.substring(0,i),s.substring(i+1).replace('_',' '));}}
+      +"alot=a_lot aswell=as_well infact=in_fact atleast=at_least incase=in_case eachother=each_other thankyou=thank_you panner=paneer panneer=paneer paner=paneer pannir=paneer payed=paid").split(" ");for(String s:f){int i=s.indexOf('=');FIX.put(s.substring(0,i),s.substring(i+1).replace('_',' '));}}
 
   private volatile W[] words=new W[0];private volatile Map<String,W> set=new HashMap<>();private volatile String bi="";Sense sense=new Sense();/** Words that count as known, from calm. */Set<String> mine=Collections.emptySet();
   Learn learn;boolean indian=true,own=true;/** Words never to offer or to correct to, in lower case. */Set<String> blocked=Collections.emptySet();
@@ -37,10 +37,10 @@ final class Lang {
   /** What was typed, then the fix, then the likeliest completions. taps may be null. */
   Found look(String typed,List<Tap> taps,boolean auto){return look(typed,taps,auto,null);}
   /** at is what comes before the word, or null. */
-  Found look(String typed,List<Tap> taps,boolean auto,Follow.Spot at){Sense.Now now=at==null?null:sense.after(at,own?learn:null);Found f=new Found();boolean abc=typed.isEmpty()||typed.charAt(0)<0x900||typed.charAt(0)>0x97f;String l=typed.toLowerCase(Locale.ENGLISH);f.show.add(typed);if(l.isEmpty())return f;String quick=FIX.get(l);boolean mine=learn!=null&&own&&learn.knows(l);
+  Found look(String typed,List<Tap> taps,boolean auto,Follow.Spot at){Sense.Now now=at==null?null:sense.after(at,own?learn:null);Found f=new Found();boolean abc=typed.isEmpty()||typed.charAt(0)<0x900||typed.charAt(0)>0x97f;String l=typed.toLowerCase(Locale.ENGLISH);f.show.add(typed);if(l.isEmpty())return f;boolean food=indian&&Food.near(at);String quick=FIX.get(l);if(quick==null&&indian&&at!=null&&at.one!=null)quick=Food.meant((at.two==null?"":at.two+" ")+at.one,l,"");boolean mine=learn!=null&&own&&learn.knows(l);
     LinkedHashSet<String> o=new LinkedHashSet<>();
     if(quick!=null&&no(quick))quick=null;if(quick!=null&&!mine){String s=l.equals("i")?quick:cased(typed,quick);if(!s.equals(typed)){if(auto)f.fix=s;o.add(s);}}
-    else if(abc&&l.length()>(now==null?2:1)&&!knows(l)){List<Hit> h=near(l,taps,now);if(!h.isEmpty()){Hit a=h.get(0);if(auto&&!drawn(l)&&sure(l,h,now)&&!shouty(typed))f.fix=cased(typed,a.w.show);for(int i=0;i<h.size()&&i<2;i++)if(h.get(i).cost<6.5f&&(l.length()>2||f.fix!=null))o.add(cased(typed,h.get(i).w.show));}}
+    else if(abc&&l.length()>(now==null?2:1)&&!knows(l)){List<Hit> h=near(l,taps,now,food);if(!h.isEmpty()){Hit a=h.get(0);if(auto&&!drawn(l)&&sure(l,h,now,food)&&!shouty(typed))f.fix=cased(typed,a.w.show);for(int i=0;i<h.size()&&i<2;i++)if(h.get(i).cost<6.5f&&(l.length()>2||f.fix!=null))o.add(cased(typed,h.get(i).w.show));}}
     else if(abc&&now!=null&&now.known&&!mine&&!shouty(typed)){W w=meant(l,taps,now,f);if(w!=null){String s=cased(typed,w.show);if(f.better>=REAL&&auto)f.fix=s;o.add(s);}}
     if(o.size()<2&&own&&learn!=null)for(String w:learn.mine()){if(o.size()>=2)break;if(w.length()>l.length()&&w.startsWith(l)&&!no(w))o.add(cased(typed,w));}
     W same=set.get(l);if(same!=null&&same.offer&&(indian||!same.indian)&&!same.show.equals(same.s)&&!no(l))o.add(cased(typed,same.show));
@@ -71,12 +71,14 @@ final class Lang {
   /** "yesss", "hmmm": stretched on purpose. */
   private static boolean drawn(String l){for(int i=2;i<l.length();i++)if(l.charAt(i)==l.charAt(i-1)&&l.charAt(i)==l.charAt(i-2))return true;return false;}
   /** Close enough, common enough, and clearly ahead of the next best word. */
-  private static boolean sure(String l,List<Hit> h,Sense.Now now){Hit a=h.get(0);int n=l.length();
+  private static boolean sure(String l,List<Hit> h,Sense.Now now,boolean food){Hit a=h.get(0);int n=l.length();
     if(n==2)return now!=null&&now.seen(a.w.s)&&a.cost<=2.8f&&now.score(a.w.s,a.w.z*.1f)>=5.9f&&(h.size()<2||h.get(1).score-a.score>1f);
-    float most=n==3?2.7f:n==4?3.4f:n==5?4f:n<8?5.2f:6.4f;float z=now==null?a.w.z:Math.max(a.w.z,10*now.score(a.w.s,a.w.z*.1f));if(z>65&&now!=null&&now.seen(a.w.s))most+=.8f;if(a.cost>most||z<(n<=4?42:n<=5?36:30))return false;return h.size()<2||h.get(1).score-a.score>(n<=4?.7f:.35f);}
+    float most=n==3?2.7f:n==4?3.4f:n==5?4f:n<8?5.2f:6.4f;float z=now==null?a.w.z:Math.max(a.w.z,10*now.score(a.w.s,a.w.z*.1f));if(food&&Food.dish(a.w.s))z=Math.max(z,FOOD);if(z>65&&now!=null&&now.seen(a.w.s))most+=.8f;if(a.cost>most||z<(n<=4?42:n<=5?36:30))return false;return h.size()<2||h.get(1).score-a.score>(n<=4?.7f:.35f);}
 
-  private List<Hit> near(String l,List<Tap> taps,Sense.Now now){int n=l.length();if(n>24)return Collections.emptyList();float[][] sub=costs(l,taps);List<Hit> best=new ArrayList<>();float cut=9;float[] a=new float[27],b=new float[27],c=new float[27];int span=n<4?1:2;
-    for(W w:words){if(!w.offer||w.indian&&!indian||no(w.s)||far(w.s,l,sub,span))continue;cut=add(best,w,now==null?w.z:now.score(w.s,w.z*.1f)*10,w.s,l,sub,a,b,c,span,cut);}
+  private List<Hit> near(String l,List<Tap> taps,Sense.Now now){return near(l,taps,now,false);}
+  /** How common a food is after another. */private static final int FOOD=58;
+  private List<Hit> near(String l,List<Tap> taps,Sense.Now now,boolean food){int n=l.length();if(n>24)return Collections.emptyList();float[][] sub=costs(l,taps);List<Hit> best=new ArrayList<>();float cut=9;float[] a=new float[27],b=new float[27],c=new float[27];int span=n<4?1:2;
+    for(W w:words){if(!w.offer||w.indian&&!indian||no(w.s)||far(w.s,l,sub,span))continue;float z=now==null?w.z:now.score(w.s,w.z*.1f)*10;if(food&&z<FOOD&&Food.dish(w.s))z=FOOD;cut=add(best,w,z,w.s,l,sub,a,b,c,span,cut);}
     if(own&&learn!=null)for(String s:learn.mine())if(!set.containsKey(s)&&!no(s)&&!far(s,l,sub,span))cut=add(best,new W(s,s,42,true,false),now==null?42:now.score(s,4.2f)*10,s,l,sub,a,b,c,span,cut);return best;}
   /** Too long, too short or too different at the start to be worth a closer look. */
   private static boolean far(String s,String l,float[][] sub,int span){int m=s.length(),n=l.length();if(m>25||Math.abs(m-n)>span)return true;char f=s.charAt(0);return f!=l.charAt(0)&&(f<'a'||f>'z'||sub[0][f-'a']>3.4f)&&(n<2||f!=l.charAt(1));}

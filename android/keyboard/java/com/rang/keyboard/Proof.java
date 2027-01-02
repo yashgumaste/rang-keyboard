@@ -46,7 +46,7 @@ final class Proof {
   private static void add(List<Issue> o,String s,int a,int b,String fix,String why){o.add(new Issue(a,b,s.substring(a,b),"Missing word",why,"gap:"+plain(s.substring(a,b)),Collections.singletonList(fix)));}
 
   /** For tests: leaves out the look at each word, which takes the longest. */static boolean light;
-  /** LanguageTool's rules, and words that are mixed up, once they are read. */static volatile Book book;static volatile Mix mix;
+  /** LanguageTool's rules, and words that are mixed up, once they are read. */static volatile Book book;static volatile Mix mix;static volatile Topic topic;
   /** Where each sentence starts and ends. */
   static List<int[]> sentences(String t){List<int[]> o=new ArrayList<>();int s=0,n=t.length();for(int i=0;i<=n;i++){boolean cut=i==n||t.charAt(i)=='\n'||i>0&&Character.isWhitespace(t.charAt(i))&&".!?।…".indexOf(t.charAt(i-1))>=0;if(!cut)continue;int a=s,b=i;while(a<b&&Character.isWhitespace(t.charAt(a)))a++;while(b>a&&Character.isWhitespace(t.charAt(b-1)))b--;if(b>a)o.add(new int[]{a,b});s=i+1;}return o;}
 
@@ -54,7 +54,7 @@ final class Proof {
   private static final Pattern PERSON=Pattern.compile("(?i)\\b(?:my|our|his|her|your|their) (?:(?:elder|younger|big|little|older) )?(?:("+HER+")|("+HIM+"))\\b"),TURNS=Pattern.compile(THEN+"(he|she)('s)?(?= )"),PAST=Pattern.compile("(?i)\\b(?:yesterday|last (?:night|week|month|year|sunday|monday|tuesday|wednesday|thursday|friday|saturday))\\b"),
     NOW=Pattern.compile(THEN+"(i|we|they|he|she) (go|goes|eat|eats|come|comes|see|sees|meet|meets|buy|buys|take|takes|give|gives|get|gets|tell|tells|ask|asks|call|calls|sit|sits|reach|reaches|leave|leaves|find|finds|watch|watches|play|plays|sleep|sleeps|start|starts|return|returns)\\b(?! to (?:be|have)\\b)");
   /** What went wrong just before the cursor, from the rules that need no checker, so it is ready with every space. Its place is in t. Null when all is fine. */
-  static Issue live(Lang l,String t){int n=t.length();if(n==0||t.charAt(n-1)!=' ')return null;List<int[]> at=sentences(t);if(at.isEmpty())return null;int a=at.get(at.size()-1)[0];String s=t.substring(a).trim();if(s.isEmpty()||".!?।…,;:".indexOf(s.charAt(s.length()-1))>=0||s.indexOf(' ')<0||s.endsWith(" a")||s.matches(".* on (Jan|Febr)uary|.* on (March|April|May|June|July|August)|.* on (Septem|Octo|Novem|Decem)ber"))return null;int all=0,mixed=0;for(Matcher m=WORD.matcher(s);m.find();){all++;String k=plain(m.group());if(k.charAt(0)>=0x900&&k.charAt(0)<=0x97f)return null;if(l.mixed(k)||!l.knows(k))mixed++;}if(mixed*5>all)return null;
+  static Issue live(Lang l,String t){int n=t.length();if(n==0||t.charAt(n-1)!=' ')return null;List<int[]> at=sentences(t);if(at.isEmpty())return null;int a=at.get(at.size()-1)[0];String s=t.substring(a).trim();if(s.isEmpty()||".!?।…,;:".indexOf(s.charAt(s.length()-1))>=0||s.indexOf(' ')<0||s.endsWith(" a")||s.matches(".* on (Jan|Febr)uary|.* on (March|April|May|June|July|August)|.* on (Septem|Octo|Novem|Decem)ber"))return null;int all=0,mixed=0;for(Matcher m=WORD.matcher(s);m.find();){all++;String k=plain(m.group());if(k.charAt(0)>=0x900&&k.charAt(0)<=0x97f)return null;if(!Food.dish(k)&&(l.mixed(k)||!l.knows(k)))mixed++;}if(mixed*5>all)return null;
     // Another word is still to come, so rules for the end of a sentence have to wait
     String x=s+" qz";List<Issue> o=missing(l,x);o.addAll(Gram.find(l,x,null));Issue best=null;for(Issue i:o)if(i.end<=s.length()&&!i.fixes.get(0).trim().isEmpty()&&!i.fixes.get(0).contains("qz")&&s.substring(i.end).trim().split(" ").length<3&&!l.mine.contains(plain(i.old))&&(best==null||i.end>best.end))best=i;return best==null?null:best.by(a);}
 
@@ -67,27 +67,36 @@ final class Proof {
 
   /** The problems in one sentence. raw is what the checker said about it, one line each, see checker/src/lib.rs, or null. */
   static List<Issue> sentence(Lang l,String s,String raw){List<Issue> own=new ArrayList<>(),out=new ArrayList<>();List<int[]> at=new ArrayList<>();Set<Integer> odds=new HashSet<>();if(raw!=null)for(String x:raw.split("\n"))if(x.startsWith("Odd\t"))odds.add(Integer.parseInt(x.split("\t")[2]));int mixed=0,odd=0,all=0;
-    for(Matcher m=WORD.matcher(s);m.find();){at.add(new int[]{m.start(),m.end()});String w=m.group(),k=plain(w);all++;if(w.charAt(0)>=0x900&&w.charAt(0)<=0x97f)return out;if(l.mixed(k))mixed++;else if(w.equals(k)&&k.length()>1&&!l.knows(k)&&l.look(k,null,true).fix==null)odd++;}
+    for(Matcher m=WORD.matcher(s);m.find();){at.add(new int[]{m.start(),m.end()});String w=m.group(),k=plain(w);all++;if(w.charAt(0)>=0x900&&w.charAt(0)<=0x97f)return out;if(Food.dish(k)||food(l,s,m.start(),m.end())!=null)continue;if(l.mixed(k))mixed++;else if(w.equals(k)&&k.length()>1&&!l.knows(k)&&l.look(k,null,true).fix==null)odd++;}
     // Hinglish and Marathi have their own grammar
     if(mixed*5>all||odd>2)return out;
     if(!light)for(int i=0;i<at.size();i++){int a=at.get(i)[0],b=at.get(i)[1];String w=s.substring(a,b),k=plain(w);if(k.matches("childs|childrens|advices|informations|furnitures|luggages|equipments|homeworks")||School.slip(k)||stuck(s,a,b)||i>0&&Character.isUpperCase(w.charAt(0))&&!k.equals("i")||!w.substring(1).equals(w.substring(1).toLowerCase(Locale.ENGLISH)))continue;
       Follow.Spot spot=Follow.spot(s.substring(0,a).replace('’','\''),true);boolean known=l.knows(k);if(!known&&raw!=null&&!odds.contains(a))continue;String f=look(l,w.replace('’','\''),spot);
       if(f!=null&&k.endsWith("'s")&&l.knows(k.substring(0,k.length()-2))&&!k.equals("it's"))f=null;if(f!=null&&!f.equalsIgnoreCase(k)){own.add(new Issue(a,b,w,known?"Word choice":SPELLING,known?"“"+f+"” fits this sentence better.":"This looks like a typing mistake.","own:"+k,Collections.singletonList(f)));continue;}
       if(i+1<at.size()&&at.get(i+1)[0]==b+1&&s.charAt(b)==' '&&known&&!(k.endsWith("'s")&&l.knows(k.substring(0,k.length()-2)))){String n=plain(s.substring(at.get(i+1)[0],at.get(i+1)[1]));if(s.substring(at.get(i+1)[0],at.get(i+1)[1]).equals(n)){String r=back(l,spot,k,n);if(r!=null)own.add(new Issue(a,b,w,"Word choice","“"+r+"” fits before “"+n+"”.","own:"+k,Collections.singletonList(Lang.cased(w,r))));}}}
-    for(Issue i:own)if(i.kind.equals(SPELLING))out.add(i);
+    for(int[] p:at){String w=s.substring(p[0],p[1]),f=food(l,s,p[0],p[1]);if(f!=null)out.add(new Issue(p[0],p[1],w,"Word choice","“"+f+"” is the food.","food:"+plain(w),Collections.singletonList(Lang.cased(w,f))));}
+    for(Issue i:own)if(i.kind.equals(SPELLING)&&free(out,i))out.add(i);
     for(Issue i:missing(l,s))if(free(out,i))out.add(i);
-    for(Issue i:Gram.find(l,s,raw))if(free(out,i))out.add(i);
+    for(Issue i:Gram.find(l,s,raw))if(free(out,i)&&!(Food.dish(plain(i.old))&&l.mixed(plain(i.old))&&!i.fixes.isEmpty()&&i.fixes.get(0).equals(i.old+"s")))out.add(i);
     if(raw!=null&&!raw.isEmpty())for(String line:raw.split("\n")){Issue i=read(s,line);if(i!=null&&!doubtful(s,i)&&free(out,i)&&!named(l,s,i))out.add(i);}
-    Book k=book;if(k!=null)for(Issue i:k.find(l,s,raw))if(free(out,i)&&!named(l,s,i)&&!l.mine.contains(plain(i.old)))out.add(i);
+    Book k=book;if(k!=null)for(Issue i:k.find(l,s,raw))if(free(out,i)&&!Food.dish(plain(i.old.substring(i.old.lastIndexOf(' ')+1)))&&!named(l,s,i)&&!l.mine.contains(plain(i.old)))out.add(i);
     for(Map.Entry<Pattern,String[]> r:SAY.entrySet())for(Matcher m=r.getKey().matcher(s);m.find();){String[] v=r.getValue();String old=m.group(),f=r.getKey().matcher(s).region(m.start(),m.end()).useTransparentBounds(true).replaceFirst(v[0]);f=f.substring(m.start(),f.length()-(s.length()-m.end()));Issue i=new Issue(m.start(),m.end(),old,v[1],v[2],"say:"+plain(old),Collections.singletonList(f));if(free(out,i))out.add(i);}
     for(Issue i:own)if(free(out,i))out.add(i);
     for(Issue i:mixed(l,s,at))if(free(out,i))out.add(i);
     for(Issue i:Gram.asks(l,s,raw))if(free(out,i))out.add(i);
+    for(Issue i:stray(l,s,at))if(free(out,i))out.add(i);
     out.sort((x,y)->x.start-y.start);return out;}
   /** Real words in the place of others. */
   private static List<Issue> mixed(Lang l,String s,List<int[]> at){List<Issue> o=new ArrayList<>();Mix x=mix;if(x==null)return o;for(int i=0;i<at.size();i++){int a=at.get(i)[0],b=at.get(i)[1];String w=s.substring(a,b),k=plain(w);if(stuck(s,a,b)||i>0&&Character.isUpperCase(w.charAt(0))&&!w.equals("I")||l.mine.contains(k))continue;String p=i>0&&a==at.get(i-1)[1]+1&&s.charAt(a-1)==' '?plain(s.substring(at.get(i-1)[0],at.get(i-1)[1])):null,n=i+1<at.size()&&at.get(i+1)[0]==b+1&&s.charAt(b)==' '?plain(s.substring(at.get(i+1)[0],at.get(i+1)[1])):null;boolean[] sure={false};String f=x.meant(l.sense,p,k,n,sure);if(f==null)continue;
       // People are shocked, news is shocking
       if(k.endsWith("ing")&&f.endsWith("ed")&&p!=null&&BE.contains(p)&&i>1&&!plain(s.substring(at.get(i-2)[0],at.get(i-2)[1])).matches("i|we|he|she|you|they|who|people|everyone|everybody"))continue;Issue q=new Issue(a,b,w,sure[0]?"Word choice":ASK,"“"+f+"” is far more common here.","mix-"+k+"-"+f+":"+k,Collections.singletonList(Lang.cased(w,f)));o.add(q);}return o;}
+  /** Real words that don't go with the rest of the sentence. */
+  private static List<Issue> stray(Lang l,String s,List<int[]> at){List<Issue> o=new ArrayList<>();Topic t=topic;if(t==null||at.size()<3)return o;int n=at.size();String[] w=new String[n];boolean[] skip=new boolean[n];for(int i=0;i<n;i++){int a=at.get(i)[0],b=at.get(i)[1];w[i]=plain(s.substring(a,b));skip[i]=stuck(s,a,b)||Character.isUpperCase(s.charAt(a))&&(i>0||!s.substring(a+1,b).equals(s.substring(a+1,b).toLowerCase(Locale.ENGLISH)))||l.mine.contains(w[i])||l.mixed(w[i])||Food.dish(w[i]);}
+    for(Topic.Fit f:t.look(l,w,skip))if(f.score>1){int a=at.get(f.a)[0],b=at.get(f.a)[1];String old=s.substring(a,b);o.add(new Issue(a,b,old,ASK,"“"+f.to+"” goes better with the rest of the sentence.","topic-"+w[f.a]+"-"+f.to+":"+w[f.a],Collections.singletonList(Lang.cased(old,f.to))));}return o;}
+  /** The food that was meant by the word at a to b, or null. */
+  private static String food(Lang l,String s,int a,int b){String k=plain(s.substring(a,b));if(!l.indian||l.mine.contains(k)||Character.isUpperCase(s.charAt(a))&&a>0||!Food.slips(k))return null;String p=plain(s.substring(0,a)),n=plain(s.substring(b));if(!p.isEmpty()&&!p.endsWith(" ")||!n.isEmpty()&&!n.startsWith(" "))return Character.isLetterOrDigit(n.isEmpty()?' ':n.charAt(0))?null:Food.meant(words(p,true),k,"");return Food.meant(words(p,true),k,words(n,false));}
+  /** Up to three words at the end, or two at the start. */
+  private static String words(String s,boolean end){s=s.trim();if(end){int i=s.length();for(int n=0;i>0;i--)if(s.charAt(i-1)==' '&&++n==3)break;s=s.substring(i);for(int q=s.length()-1;q>=0;q--)if(".,;:!?\n()".indexOf(s.charAt(q))>=0)return s.substring(q+1).trim();return s;}for(int i=0,n=0;i<s.length();i++){char c=s.charAt(i);if(".,;:!?\n()".indexOf(c)>=0||c==' '&&++n==2)return s.substring(0,i);}return s;}
   /** Words that were looked at lately, as a sentence is checked again with every pause. */
   private static final Map<String,String> LATELY=new LinkedHashMap<String,String>(256,.75f,true){@Override protected boolean removeEldestEntry(Map.Entry<String,String> e){return size()>1500;}};
   /** For when your words or settings change. */static void forget(){synchronized(LATELY){LATELY.clear();}}

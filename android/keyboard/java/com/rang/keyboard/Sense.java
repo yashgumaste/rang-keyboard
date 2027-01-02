@@ -30,6 +30,7 @@ final class Sense {
     if(own!=null){n.own=own.after(s.one);if(s.two!=null){Map<String,Integer> m=new HashMap<>(n.own);for(Map.Entry<String,Integer> e:own.after(s.two+" "+s.one).entrySet())m.merge(e.getKey(),2*e.getValue(),Integer::sum);n.own=m;}}
     return n.a==null&&n.b==null&&n.own.isEmpty()?null:n;}
   /** The number of a word here, or null. */Integer number(String w){return at.get(w);}
+  float usual(String w){return(usual[at.get(w)]&255)/28f;}
   boolean has(String w){return at.containsKey(w);}
 
   /** Words people mix up, whatever keys they are on. */
