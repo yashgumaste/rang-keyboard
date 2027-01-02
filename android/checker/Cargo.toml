@@ -1,0 +1,19 @@
+# The offline grammar checker: Harper, a few rules of Rang's own, and the door to Java. Built by ../build.sh
+[package]
+name = "checker"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+harper-core = "=3.2.0"
+jni = "0.21"
+
+[profile.release]
+opt-level = 2
+codegen-units = 16
+panic = "unwind"
+strip = true

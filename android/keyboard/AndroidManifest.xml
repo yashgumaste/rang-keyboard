@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.rang.keyboard" android:versionCode="16" android:versionName="4.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.rang.keyboard" android:versionCode="17" android:versionName="4.3">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <!-- Only asked for when you switch on "Keep new screenshots" -->
   <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
@@ -14,7 +14,7 @@
   <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
   <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
   <queries><package android:name="moe.shizuku.privileged.api"/><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="upi"/></intent><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent><intent><action android:name="android.speech.RecognitionService"/></intent><package android:name="com.rang.reader"/><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
-  <application android:label="Rang Keyboard" android:icon="@mipmap/ic" android:theme="@style/App" android:allowBackup="false" android:usesCleartextTraffic="false">
+  <application android:label="Rang Keyboard" android:icon="@mipmap/ic" android:theme="@style/App" android:allowBackup="false" android:usesCleartextTraffic="false" android:extractNativeLibs="true">
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
@@ -22,6 +22,12 @@
     <service android:name=".RangIME" android:label="Rang Keyboard" android:permission="android.permission.BIND_INPUT_METHOD" android:exported="true">
       <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
       <meta-data android:name="android.view.im" android:resource="@xml/method"/>
+    </service>
+    <!-- Writing checks: the offline checker, and the underlines when Rang is chosen as the phone's spell checker -->
+    <service android:name=".Checker" android:process=":checker" android:exported="false"/>
+    <service android:name=".Speller" android:label="@string/spell" android:permission="android.permission.BIND_TEXT_SERVICE" android:exported="true">
+      <intent-filter><action android:name="android.service.textservice.SpellCheckerService"/></intent-filter>
+      <meta-data android:name="android.view.textservice.scs" android:resource="@xml/spell"/>
     </service>
     <!-- The optional colour reading. Needs Android 11. -->
     <service android:name=".Reader" android:label="Rang colour reading" android:enabled="@bool/reader" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">

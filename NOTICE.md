@@ -26,9 +26,23 @@ wordfreq includes data from [Google Books Ngrams](http://books.google.com/ngrams
 
 Changes made: only pairs of words in Rang's list from books since 1970 were counted, rare pairs were left out, short forms such as "it's" were put back together, and the counts were turned into rounded chances.
 
+# Grammar rules
+
+The writing checks use [Harper](https://github.com/Automattic/harper) (`harper-core` 3.2.0) by Automattic and its contributors, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). It is used unchanged, through `android/checker`, which adds a few rules. The licences of Harper's own libraries are in `android/keyboard/assets/checker-licences.txt`, which is also in the app. Their source, including the ones under the Mozilla Public License 2.0, is on [crates.io](https://crates.io) under the names and versions listed there.
+
+`android/keyboard/assets/languagetool/rules.txt` holds 2,710 of the English grammar rules of [LanguageTool](https://github.com/languagetool-org/languagetool) by Daniel Naber, Marcin Miłkowski and its contributors, under the [GNU Lesser General Public License 2.1 or later](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html). The file stays under that licence, whose text is next to it in `LICENSE.txt` and in the app. Changes made on 1 January 2027: `prototype-src/book.py` turned `grammar.xml` into lines of text, and left out rules about style, rules that Rang can't follow, and rules that were wrong too often. `Book.java`, which follows the rules, was written for Rang and has no code from LanguageTool.
+
+# Words that are mixed up
+
+`android/keyboard/assets/mix.bin` was made by `prototype-src/mix.py`. It says how often words such as "me" and "my" stand next to others. It is made from the English Fiction 2-grams of [Google Books Ngrams](https://books.google.com/ngrams), version 20200217, under the [Creative Commons Attribution 3.0 licence](https://creativecommons.org/licenses/by/3.0/). Changes made: only 354 pairs of words that are often mixed up were kept, and the counts were turned into rounded chances.
+
+# What words are about
+
+`android/keyboard/assets/topic.bin` was made by `prototype-src/topic.py` from [GloVe](https://nlp.stanford.edu/projects/glove/) by Jeffrey Pennington, Richard Socher and Christopher D. Manning, trained on Wikipedia and Gigaword 5, under the [Public Domain Dedication and License](https://opendatacommons.org/licenses/pddl/1-0/). Changes made: only words in Rang's lists were kept, with 64 rounded numbers each.
+
 # Icons
 
-`back.xml`, `clip.xml`, `close.xml`, `delete.xml`, `mic.xml`, `pin.xml`, `resize.xml` and `search.xml` in `android/keyboard/res/drawable` are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They were converted to Android vector drawables.
+`back.xml`, `check.xml`, `clip.xml`, `close.xml`, `delete.xml`, `mic.xml`, `pin.xml`, `resize.xml` and `search.xml` in `android/keyboard/res/drawable` are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They were converted to Android vector drawables.
 
 `android/keyboard/assets/fonts/icons.ttf` is a small part of Material Symbols Rounded, under the same licence.
 

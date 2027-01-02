@@ -1,6 +1,68 @@
 {
  "releases": [
   {
+   "version": "4.3",
+   "date": "2027-01-01",
+   "items": [
+    {
+     "icon": "checklist",
+     "title": "Writing checks",
+     "sub": "Grammar, spelling and mix-ups",
+     "text": "When you pause, Rang looks at the whole message. It knows the common kinds of mistakes, from missing small words to mixed-up tenses, and the rules taught in grammar classes. The check button above the keys has a small number that counts the suggestions. Tap it to see each one with a short reason, and tap the fix to put it in, or fix them all at once. You can also tap the button to check yourself.",
+     "where": "proof"
+    },
+    {
+     "icon": "bolt",
+     "title": "Fixes while you type",
+     "sub": "Above the keys, after a space",
+     "text": "Type “I going to” and the fix is the first thing above the keys. Tap it to use it, or keep typing to leave it. A tick shows that it is in.",
+     "where": "proof"
+    },
+    {
+     "icon": "help",
+     "title": "Did you mean?",
+     "sub": "For sentences that may be right",
+     "text": "Some sentences are right but may not say what you meant, such as “she stopped to smoke”. Others have a word that doesn't go with the rest, such as “the plain landed at the airport”. Rang asks about those, and never changes them with Fix all.",
+     "where": "proof"
+    },
+    {
+     "icon": "spellcheck",
+     "title": "Indian food words",
+     "sub": "paneer, sabji, bhindi and about 75 more",
+     "text": "“Panner” is now “paneer”, not “planner”. Rang knows more dishes, and looks at the food around a word before it changes one.",
+     "where": "typing"
+    },
+    {
+     "icon": "school",
+     "title": "Rang learns from you",
+     "sub": "And you can tell it what it missed",
+     "text": "Ignore one kind of suggestion three times and it stops. Change a word yourself twice in the same place and Rang asks about it next time. If Rang misses a mistake, tap “Rang missed something” to save the sentence on your phone, and share the list when you like.",
+     "where": "proof"
+    },
+    {
+     "icon": "text_fields",
+     "title": "Underlines in your text",
+     "sub": "If you choose Rang as the spell checker",
+     "text": "Rang can also mark mistakes where you typed them. Choose Rang writing checks as the spell checker in Android's settings. Apps draw the underlines themselves, so some show none.",
+     "where": "proof"
+    },
+    {
+     "icon": "edit",
+     "title": "Clearer writing",
+     "sub": "Extra words and very long sentences",
+     "text": "Rang points out words you can leave out, such as “back” in “revert back”, and sentences that are hard to read. You can turn this off on its own.",
+     "where": "proof"
+    },
+    {
+     "icon": "lock",
+     "title": "Checked on your phone",
+     "sub": "Nothing you write is sent",
+     "text": "The checks are for English and need no internet. Sentences in Hinglish and Marathi are left alone. Ignore a suggestion and it won't come back. The app is bigger now, because the grammar rules come with it.",
+     "where": "proof"
+    }
+   ]
+  },
+  {
    "version": "4.2",
    "date": "2026-12-31",
    "items": [

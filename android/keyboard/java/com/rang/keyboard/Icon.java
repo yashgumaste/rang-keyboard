@@ -11,7 +11,11 @@ final class Icon extends View {
   /** A strip or panel button: a Material Symbol, on a tonal shape that squares up while it is on. */
   private final Drawable pic;private final Paint back=new Paint(Paint.ANTI_ALIAS_FLAG);private final float d;private int col,tone;private float corner=1;private ValueAnimator morph;
   Icon(Context c,int res,String label){super(c);d=getResources().getDisplayMetrics().density;pic=c.getDrawable(res).mutate();setContentDescription(label);setClickable(true);}
+  /** A small number at the top right, or nothing for 0. back is the colour of its dot, ink of the number. */
+  void count(int n,int back,int ink){if(n==count&&back==dot&&ink==num)return;count=n;dot=back;num=ink;invalidate();}
+  private int count,dot,num;
+  private void badge(Canvas c,float x,float y){if(count<=0)return;String s=count>9?"9+":""+count;x+=12.5f*d;y-=9.5f*d;back.setColor(dot);c.drawCircle(x,y,8.5f*d,back);back.setColor(num);back.setTextSize((s.length()>1?9.5f:11.5f)*d);back.setTypeface(Typeface.DEFAULT_BOLD);back.setTextAlign(Paint.Align.CENTER);c.drawText(s,x,y-(back.ascent()+back.descent())/2,back);}
   /** tone 0 draws no shape. */
   void set(int col,int tone,boolean on){this.col=col;this.tone=tone;float to=on?.45f:1;if(to!=corner&&(morph==null||!morph.isRunning())){if(isLaidOut()){morph=ValueAnimator.ofFloat(corner,to);morph.setDuration(200);morph.addUpdateListener(v->{corner=(float)v.getAnimatedValue();invalidate();});morph.start();}else corner=to;}invalidate();}
-  @Override protected void onDraw(Canvas c){float x=getWidth()/2f,y=getHeight()/2f,w=19*d,h=15.5f*d,i=(tone==0?11:10)*d;if(tone!=0){back.setColor(tone);w=Math.min(w,x-d);c.drawRoundRect(x-w,y-h,x+w,y+h,h*corner,h*corner,back);}pic.setTint(col);pic.setBounds(Math.round(x-i),Math.round(y-i),Math.round(x+i),Math.round(y+i));pic.draw(c);}
+  @Override protected void onDraw(Canvas c){float x=getWidth()/2f,y=getHeight()/2f,w=19*d,h=15.5f*d,i=(tone==0?11:10)*d;if(tone!=0){back.setColor(tone);w=Math.min(w,x-d);c.drawRoundRect(x-w,y-h,x+w,y+h,h*corner,h*corner,back);}pic.setTint(col);pic.setBounds(Math.round(x-i),Math.round(y-i),Math.round(x+i),Math.round(y+i));pic.draw(c);badge(c,x,y);}
 }
