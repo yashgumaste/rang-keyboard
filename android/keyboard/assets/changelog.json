@@ -53,15 +53,22 @@
      "icon": "bolt",
      "title": "Fixes while you type",
      "sub": "Above the keys, after a space",
-     "text": "Type “I going to” and the fix is the first thing above the keys. Tap it to use it, or keep typing to leave it.",
+     "text": "Type “I going to” and the fix is the first thing above the keys. Tap it to use it, or keep typing to leave it. A tick shows that it is in.",
      "where": "proof"
     },
     {
      "icon": "help",
      "title": "Did you mean?",
      "sub": "For sentences that may be right",
-     "text": "Some sentences are right but may not say what you meant, such as “she stopped to smoke”. Rang asks about those, and never changes them with Fix all.",
+     "text": "Some sentences are right but may not say what you meant, such as “she stopped to smoke”. Others have a word that doesn't go with the rest, such as “the plain landed at the airport”. Rang asks about those, and never changes them with Fix all.",
      "where": "proof"
+    },
+    {
+     "icon": "spellcheck",
+     "title": "Indian food words",
+     "sub": "paneer, sabji, bhindi and about 75 more",
+     "text": "“Panner” is now “paneer”, not “planner”. Rang knows more dishes, and looks at the food around a word before it changes one.",
+     "where": "typing"
     },
     {
      "icon": "school",
